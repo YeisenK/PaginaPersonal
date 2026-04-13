@@ -1,0 +1,56 @@
+# ============================================================
+#  Seguridad + rendimiento — raíz del sitio
+# ============================================================
+
+# Proteger archivos sensibles
+<FilesMatch "^(\.ht|config\.php|schema\.sql|INSTALL\.md|README\.md|\.env)">
+    Require all denied
+</FilesMatch>
+
+# Bloquear acceso directo al directorio /includes/
+RedirectMatch 404 ^/includes(/|$)
+RedirectMatch 404 ^/db(/|$)
+
+# Cabeceras de seguridad
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    # CSP suave: permite fuentes de Google y evita scripts externos no autorizados
+    Header set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self';"
+</IfModule>
+
+# HTTPS forzado (activar cuando SSL esté desplegado)
+# <IfModule mod_rewrite.c>
+#     RewriteEngine On
+#     RewriteCond %{HTTPS} off
+#     RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+# </IfModule>
+
+# Cache de estáticos
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 30 days"
+    ExpiresByType application/javascript "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType font/woff2 "access plus 365 days"
+</IfModule>
+
+# Compresión
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# Charset por defecto (evita que la Ó de "LÓPEZ" se rompa)
+AddDefaultCharset UTF-8
+AddCharset UTF-8 .html .htm .php .css .js
+
+# Página por defecto
+DirectoryIndex index.php index.html
+
+# Desactivar listado de directorios
+Options -Indexes
