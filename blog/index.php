@@ -22,14 +22,14 @@ $stmt->bindValue(':off', $offset,  PDO::PARAM_INT);
 $stmt->execute();
 $posts = $stmt->fetchAll();
 
-layout_header('Blog', 'Notas, apuntes y pensamientos de Yeisen Kenneth.');
+layout_header('Blog', 'Notas, apuntes y pensamientos.');
 ?>
 <header style="margin-bottom: 12px;">
   <div style="color: var(--muted); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;">// blog</div>
-  <h1>Notas &amp; ensayos</h1>
+  <h3>Yeisen's blog</h3>
   <p style="color: var(--muted); max-width: 600px;">
-    Reflexiones sobre ingeniería, algoritmos, programación competitiva y
-    lo que esté construyendo.
+    Reflexiones sobre ingeniería, programaciónen general y
+    lo que sea que esté construyendo.
   </p>
 </header>
 

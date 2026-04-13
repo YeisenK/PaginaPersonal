@@ -21,7 +21,7 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yeisen Kenneth || IT</title>
+<title>Yeisen Kenneth // :)</title>
 <meta name="description" content="IT Engineering student. Systems architecture, algorithmic optimization, full-stack development.">
 <link rel="icon" type="image/png" href="/img/icono.png">
 <link rel="apple-touch-icon" href="/img/icono.png">
@@ -430,7 +430,6 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
 <!-- NAV -->
 <nav>
   <a href="/" class="nav-logo">
-    <img src="/img/icono.png" alt="">
     YK<span>.</span>
   </a>
   <ul class="nav-links">
