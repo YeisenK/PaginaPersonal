@@ -17,6 +17,29 @@ $stmt = db()->prepare(
 $stmt->execute([$slug]);
 $p = $stmt->fetch();
 
+$prev = null; $next = null;
+if ($p) {
+    // Previous post (older): earlier published_at, tiebreak by slug for determinism.
+    $q = db()->prepare(
+        "SELECT slug, title FROM posts
+         WHERE status='published'
+           AND (published_at < ? OR (published_at = ? AND slug < ?))
+         ORDER BY published_at DESC, slug DESC LIMIT 1"
+    );
+    $q->execute([$p['published_at'], $p['published_at'], $slug]);
+    $prev = $q->fetch() ?: null;
+
+    // Next post (newer).
+    $q = db()->prepare(
+        "SELECT slug, title FROM posts
+         WHERE status='published'
+           AND (published_at > ? OR (published_at = ? AND slug > ?))
+         ORDER BY published_at ASC, slug ASC LIMIT 1"
+    );
+    $q->execute([$p['published_at'], $p['published_at'], $slug]);
+    $next = $q->fetch() ?: null;
+}
+
 if (!$p) {
     http_response_code(404);
     layout_header('404'); ?>
@@ -40,5 +63,23 @@ layout_header($p['title'], $p['excerpt'] ?? '');
     <?php endforeach; endif; ?>
   </header>
   <div class="prose"><?= $html /* ya sanitizado en md_to_html */ ?></div>
+
+  <?php if ($prev || $next): ?>
+    <nav class="post-nav" aria-label="Navegación entre entradas">
+      <?php if ($prev): ?>
+        <a class="post-nav-link prev" href="/blog/post.php?slug=<?= e($prev['slug']) ?>" rel="prev">
+          <span class="post-nav-dir">← Anterior</span>
+          <span class="post-nav-title"><?= e($prev['title']) ?></span>
+        </a>
+      <?php else: ?><span class="post-nav-spacer"></span><?php endif; ?>
+
+      <?php if ($next): ?>
+        <a class="post-nav-link next" href="/blog/post.php?slug=<?= e($next['slug']) ?>" rel="next">
+          <span class="post-nav-dir">Siguiente →</span>
+          <span class="post-nav-title"><?= e($next['title']) ?></span>
+        </a>
+      <?php else: ?><span class="post-nav-spacer"></span><?php endif; ?>
+    </nav>
+  <?php endif; ?>
 </article>
 <?php layout_footer();

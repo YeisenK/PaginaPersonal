@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/db.php';
 $latest = [];
 try {
     $stmt = db()->query(
-        "SELECT slug, title, excerpt, published_at
+        "SELECT slug, title, excerpt, body_md, published_at
          FROM posts WHERE status='published'
          ORDER BY published_at DESC LIMIT 3"
     );
@@ -101,7 +101,36 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
   }
   .nav-logo img { width: 28px; height: 28px; border-radius: 6px; }
   .nav-logo span { color: var(--accent); }
-  .nav-links { list-style: none; display: flex; gap: 28px; }
+  .nav-links { list-style: none; display: flex; gap: 28px; align-items: center; }
+  #nav-toggle { display: none; }
+  .nav-burger {
+    display: none;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(17,22,32,0.6);
+    transition: border-color 0.2s;
+  }
+  .nav-burger:hover { border-color: var(--accent); }
+  .nav-burger span,
+  .nav-burger span::before,
+  .nav-burger span::after {
+    content: '';
+    position: absolute;
+    left: 10px; right: 10px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: transform 0.25s, opacity 0.25s, top 0.25s;
+  }
+  .nav-burger span { top: 50%; transform: translateY(-50%); }
+  .nav-burger span::before { top: -8px; }
+  .nav-burger span::after  { top:  8px; }
+  #nav-toggle:checked ~ .nav-burger span { background: transparent; }
+  #nav-toggle:checked ~ .nav-burger span::before { top: 0; transform: rotate(45deg); }
+  #nav-toggle:checked ~ .nav-burger span::after  { top: 0; transform: rotate(-45deg); }
   .nav-links a {
     color: var(--muted); text-decoration: none;
     font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase;
@@ -386,7 +415,10 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
     background: var(--surface); border-radius: 8px;
     text-decoration: none; color: var(--text);
     transition: border-color 0.2s, transform 0.2s;
+    font: inherit; text-align: left; width: 100%; cursor: pointer;
   }
+  button.contact-item { font-family: inherit; }
+  .contact-item.copied { border-color: var(--accent); }
   .contact-item:hover { border-color: var(--accent); transform: translateX(4px); }
   .contact-item-icon { font-size: 1.4rem; width: 38px; text-align: center; color: var(--accent); }
   .contact-item-info { flex: 1; }
@@ -394,14 +426,95 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
   .contact-item-value { color: var(--text); margin-top: 2px; font-size: 0.95rem; }
   .contact-arrow { color: var(--accent); font-size: 1.2rem; }
 
-  footer {
-    padding: 32px 48px;
-    border-top: 1px solid rgba(74,240,160,0.06);
-    color: var(--muted); font-size: 0.8rem;
-    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  /* Latest post highlight (top of home) */
+  .latest-post-card {
+    position: relative; z-index: 2;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto;
+    column-gap: 24px; row-gap: 6px;
+    align-items: center;
+    margin-top: 32px;
+    padding: 18px 22px;
+    background: linear-gradient(135deg, rgba(74,240,160,0.06), rgba(0,196,255,0.04));
+    border: 1px solid rgba(74,240,160,0.22);
+    border-radius: 10px;
+    color: var(--text); text-decoration: none;
+    transition: border-color 0.2s, transform 0.2s, background 0.2s;
+  }
+  .latest-post-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .latest-post-kicker {
+    grid-row: 1; grid-column: 1;
+    color: var(--accent); font-size: 0.7rem; letter-spacing: 0.14em;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .latest-post-body { grid-row: 1 / span 2; grid-column: 2; min-width: 0; }
+  .latest-post-title {
+    font-family: 'Syne',sans-serif; font-weight: 600; font-size: 1.05rem;
+    line-height: 1.3; color: var(--text);
+  }
+  .latest-post-excerpt {
+    color: #aab5c5; font-size: 0.85rem; line-height: 1.5;
+    margin-top: 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .latest-post-cta {
+    grid-row: 1 / span 2; grid-column: 3;
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--accent); font-size: 0.78rem;
+    letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  }
+  .latest-post-date {
+    grid-row: 2; grid-column: 1;
+    color: var(--muted); font-size: 0.72rem; letter-spacing: 0.08em;
+  }
+  @media (max-width: 720px) {
+    .latest-post-card {
+      margin-top: 24px;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto auto;
+    }
+    .latest-post-kicker, .latest-post-body, .latest-post-cta, .latest-post-date {
+      grid-column: 1; grid-row: auto;
+    }
+  }
+
+  /* Global footer */
+  .site-footer {
+    padding: 32px 48px 24px;
+    border-top: 1px solid rgba(74,240,160,0.08);
+    color: var(--muted); font-size: 0.82rem;
     position: relative; z-index: 2;
   }
+  .site-footer .footer-inner {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 24px; flex-wrap: wrap; max-width: 1200px; margin: 0 auto;
+  }
+  .site-footer .footer-brand .footer-name { font-weight: 600; letter-spacing: 0.02em; }
+  .site-footer .footer-brand .footer-desc { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+  .site-footer .footer-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .site-footer .footer-link,
+  .site-footer .footer-email {
+    color: var(--muted); background: transparent; border: 0; padding: 4px 2px;
+    font: inherit; cursor: pointer; letter-spacing: 0.02em;
+    border-bottom: 1px dashed transparent; transition: color 0.2s, border-color 0.2s;
+  }
+  .site-footer .footer-link:hover,
+  .site-footer .footer-email:hover,
+  .site-footer .footer-email:focus-visible {
+    color: var(--accent); border-bottom-color: var(--accent); outline: none;
+  }
+  .site-footer .footer-email.copied { color: var(--accent); border-bottom-color: var(--accent); }
+  .site-footer .footer-copy {
+    max-width: 1200px; margin: 18px auto 0; font-size: 0.72rem;
+    color: var(--muted); opacity: 0.7; text-align: center;
+  }
   .foot-accent { color: var(--accent); }
+  @media (max-width: 720px) {
+    .site-footer { padding: 24px 20px; }
+    .site-footer .footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; }
+  }
 
   .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.7s, transform 0.7s; }
   .reveal.visible { opacity: 1; transform: translateY(0); }
@@ -414,9 +527,24 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
     .project-card.featured, .project-card.wide { grid-column: span 1; grid-template-columns: 1fr; gap: 20px; }
     .contact-inner { grid-template-columns: 1fr; gap: 32px; }
     .section-wrap { padding: 80px 24px; }
-    nav { padding: 14px 20px; }
-    .nav-links { display: none; }
-    footer { padding: 24px; flex-direction: column; text-align: center; }
+    nav { padding: 14px 20px; flex-wrap: wrap; }
+    .nav-burger { display: block; order: 2; }
+    .nav-links {
+      order: 3;
+      flex-basis: 100%;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 14px;
+      padding: 14px 0 4px;
+      border-top: 1px solid var(--border);
+    }
+    #nav-toggle:checked ~ .nav-links { display: flex; }
+    .nav-links a {
+      display: block;
+      padding: 10px 8px;
+      font-size: 0.85rem;
+    }
   }
 </style>
 </head>
@@ -427,20 +555,8 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
 <div class="glow-blob glow-1"></div>
 <div class="glow-blob glow-2"></div>
 
-<!-- NAV -->
-<nav>
-  <a href="/" class="nav-logo">
-    YK<span>.</span>
-  </a>
-  <ul class="nav-links">
-    <li><a href="#about">About</a></li>
-    <li><a href="#skills">Skills</a></li>
-    <li><a href="#projects">Projects</a></li>
-    <li><a href="/blog/">Blog</a></li>
-    <li><a href="/icpc/icpc.html">ICPC</a></li>
-    <li><a href="#contact">Contact</a></li>
-  </ul>
-</nav>
+<!-- NAV (partial global) -->
+<?php require __DIR__ . '/includes/nav.php'; ?>
 
 <!-- HERO -->
 <section id="about">
@@ -466,6 +582,33 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
         </a>
         <a href="#contact" class="btn-secondary">Get in touch</a>
       </div>
+
+      <?php if (!empty($latest[0])):
+        $featured = $latest[0];
+        $fExcerpt = $featured['excerpt'] ?? '';
+        if ($fExcerpt === '' || $fExcerpt === null) {
+          $raw = $featured['body_md'] ?? '';
+          $fExcerpt = trim(preg_replace('/\s+/', ' ', strip_tags((string)$raw)));
+          if (mb_strlen($fExcerpt) > 160) $fExcerpt = mb_substr($fExcerpt, 0, 157) . '…';
+        }
+      ?>
+      <a class="latest-post-card" href="/blog/post.php?slug=<?= h($featured['slug']) ?>">
+        <span class="latest-post-kicker">// Latest post</span>
+        <div class="latest-post-body">
+          <h3 class="latest-post-title"><?= h($featured['title']) ?></h3>
+          <?php if ($fExcerpt !== ''): ?>
+            <p class="latest-post-excerpt"><?= h($fExcerpt) ?></p>
+          <?php endif; ?>
+        </div>
+        <span class="latest-post-cta">
+          Read post
+          <svg viewBox="0 0 16 16" fill="none" width="12" height="12" aria-hidden="true">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="latest-post-date"><?= h(date('M d, Y', strtotime($featured['published_at']))) ?></span>
+      </a>
+      <?php endif; ?>
     </div>
 
     <div class="hero-right">
@@ -694,8 +837,8 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
         </div>
         <div class="project-actions">
           <a href="https://github.com/YeisenK/ICPC" target="_blank" rel="noopener" class="project-link primary">GitHub →</a>
-          <a href="/icpc/icpc.html" class="project-link">Explore ICPC Hub →</a>
-          <a href="/icpc/problemset.html" class="project-link">Problem Set →</a>
+          <a href="/icpc/icpc.php" class="project-link">Explore ICPC Hub →</a>
+          <a href="/icpc/problemset.php" class="project-link">Problem Set →</a>
         </div>
 
         <div class="icpc-banner">
@@ -703,7 +846,7 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
             <div class="icpc-banner-title">A dedicated space for competitive programming</div>
             <p>Contest-ready templates, problem breakdowns, complexity notes, and training material.</p>
           </div>
-          <a href="/icpc/icpc.html" class="btn-primary" style="margin: 0;">
+          <a href="/icpc/icpc.php" class="btn-primary" style="margin: 0;">
             Enter ICPC Hub →
           </a>
         </div>
@@ -790,15 +933,21 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
           </div>
           <div class="contact-arrow">→</div>
         </a>
+        <button type="button" class="contact-item footer-email" data-email="me@yeisen.dev"
+                aria-label="Copiar correo me@yeisen.dev al portapapeles">
+          <div class="contact-item-icon">✉</div>
+          <div class="contact-item-info">
+            <div class="contact-item-label">Email</div>
+            <div class="contact-item-value" data-copy-label>me@yeisen.dev</div>
+          </div>
+          <div class="contact-arrow">⧉</div>
+        </button>
       </div>
     </div>
   </div>
 </section>
 
-<footer>
-  <p>© <?= date('Y') ?> <span class="foot-accent">Yeisen Kenneth López Reyes</span> — All rights reserved.</p>
-  <p>Built with precision. Designed to last.</p>
-</footer>
+<?php require __DIR__ . '/includes/footer.php'; ?>
 
 <script>
   const cursor = document.getElementById('cursorMain');
@@ -819,6 +968,12 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
     });
   }, { threshold: 0.1 });
   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Cierra el menú móvil al tocar un enlace
+  const navToggle = document.getElementById('nav-toggle');
+  document.querySelectorAll('#nav-links a').forEach(a => {
+    a.addEventListener('click', () => { if (navToggle) navToggle.checked = false; });
+  });
 </script>
 </body>
 </html>

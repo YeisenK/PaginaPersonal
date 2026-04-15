@@ -117,7 +117,7 @@ body::after{
 }
 .cover-hero-inner{
   display:flex;flex-direction:column;align-items:flex-start;
-  padding:60px 48px;
+  padding:140px 48px 60px;
   max-width:1280px;width:100%;
 }
 .cover-eyebrow{
@@ -365,7 +365,7 @@ body::after{
   .prob-aside{border-left:none;border-top:1px solid var(--border)}
   .prob-read{padding:36px 24px 60px}
   .cover-problems{grid-template-columns:repeat(2,1fr)}
-  .cover-hero-inner{padding:40px 24px}
+  .cover-hero-inner{padding:110px 24px 40px}
   .cover-nav-inner,.cover-footer-inner{padding:20px 24px}
   .cover-footer-inner{flex-direction:column;align-items:flex-start;gap:8px}
   .cover-stats{width:100%}
@@ -378,36 +378,117 @@ body::after{
 @media(max-width:480px){
   .cover-problems{grid-template-columns:repeat(2,1fr)}
   .cover-hero h1{font-size:clamp(40px,14vw,72px)}
-  .cover-hero-inner{padding:32px 20px}
+  .cover-hero-inner{padding:96px 20px 32px}
   .cover-nav-inner,.cover-footer-inner{padding:16px 20px}
   .cstat{flex:1 1 50%}
   .tb-right{display:none}
   .toolbar{padding:0 16px}
 }
 </style>
+<style>
+  /* Global nav styles (bare <nav> from partial) */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 48px;
+    background: rgba(8,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line, #27272a);
+  }
+  nav .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.25rem; color: var(--fg, #e8edf5); letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+  nav .nav-logo span { color: var(--green, #4af0a0); }
+  nav .nav-links { display: flex; gap: 24px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+  nav .nav-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem; color: var(--muted, #71717a); text-decoration: none;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    transition: color .2s;
+  }
+  nav .nav-links a:hover { color: var(--green, #4af0a0); }
+  @media (max-width: 900px) {
+    nav { padding: 14px 20px; }
+    nav .nav-links { gap: 14px; }
+    nav .nav-links a { font-size: 0.7rem; letter-spacing: 0.04em; }
+  }
+
+  /* Global nav burger + global footer (partials) */
+  #nav-toggle { display: none; }
+  .nav-burger {
+    display: none; width: 40px; height: 40px; cursor: pointer; position: relative;
+    border: 1px solid var(--line, #27272a); border-radius: 6px; background: rgba(17,22,32,0.6);
+  }
+  .nav-burger span,
+  .nav-burger span::before,
+  .nav-burger span::after {
+    content: ''; position: absolute; left: 10px; right: 10px; height: 2px;
+    background: var(--green, #4af0a0); border-radius: 2px;
+    transition: transform .25s, opacity .25s, top .25s;
+  }
+  .nav-burger span { top: 50%; transform: translateY(-50%); }
+  .nav-burger span::before { top: -8px; }
+  .nav-burger span::after  { top:  8px; }
+  #nav-toggle:checked ~ .nav-burger span { background: transparent; }
+  #nav-toggle:checked ~ .nav-burger span::before { top: 0; transform: rotate(45deg); }
+  #nav-toggle:checked ~ .nav-burger span::after  { top: 0; transform: rotate(-45deg); }
+  @media (max-width: 720px) {
+    nav { flex-wrap: wrap; }
+    .nav-burger { display: block; order: 2; }
+    .nav-links {
+      order: 3; flex-basis: 100%;
+      display: none !important; flex-direction: column; gap: 4px;
+      margin-top: 14px; padding: 14px 0 4px;
+      border-top: 1px solid var(--line, #27272a);
+    }
+    #nav-toggle:checked ~ .nav-links { display: flex !important; }
+    .nav-links a { display: block; padding: 10px 8px; font-size: .85rem; }
+  }
+
+  footer.site-footer {
+    display: block; padding: 32px 48px 24px;
+    border-top: 1px solid rgba(74,240,160,0.08);
+    color: var(--muted, #71717a); font-size: .82rem;
+    position: relative; z-index: 2;
+  }
+  .site-footer .footer-inner {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 24px; flex-wrap: wrap; max-width: 1200px; margin: 0 auto;
+  }
+  .site-footer .footer-brand .footer-name { font-weight: 600; letter-spacing: .02em; }
+  .site-footer .footer-brand .footer-desc { color: var(--muted, #71717a); font-size: .78rem; margin-top: 4px; }
+  .site-footer .footer-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .site-footer .footer-link,
+  .site-footer .footer-email {
+    color: var(--muted, #71717a); background: transparent; border: 0; padding: 4px 2px;
+    font: inherit; cursor: pointer; letter-spacing: .02em;
+    border-bottom: 1px dashed transparent; transition: color .2s, border-color .2s;
+  }
+  .site-footer .footer-link:hover,
+  .site-footer .footer-email:hover,
+  .site-footer .footer-email:focus-visible {
+    color: var(--green, #4af0a0); border-bottom-color: var(--green, #4af0a0); outline: none;
+  }
+  .site-footer .footer-email.copied { color: var(--green, #4af0a0); border-bottom-color: var(--green, #4af0a0); }
+  .site-footer .footer-copy {
+    max-width: 1200px; margin: 18px auto 0; font-size: .72rem;
+    color: var(--muted, #71717a); opacity: .7; text-align: center;
+  }
+  .foot-accent { color: var(--green, #4af0a0); }
+  @media (max-width: 720px) {
+    footer.site-footer { padding: 24px 20px; }
+    .site-footer .footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; }
+  }
+</style>
 </head>
 <body>
 
 <!-- ════════════════ COVER ════════════════ -->
 <div id="cover">
-  <nav class="cover-nav">
-    <div class="cover-nav-inner">
-      <a href="/" class="nav-logo">
-        <img src="/img/icono.png" alt="">
-        YK<span class="dot">.</span>
-      </a>
-      <ul class="nav-links">
-        <li><a href="/#about">About</a></li>
-        <li><a href="/#skills">Skills</a></li>
-        <li><a href="/#projects">Projects</a></li>
-        <li><a href="/blog/">Blog</a></li>
-        <li><a href="/icpc/icpc.html">ICPC</a></li>
-        <li><a href="/icpc/problemset.html" class="current">Problemario</a></li>
-        <li><a href="/#contact">Contact</a></li>
-      </ul>
-      <div class="meta-tag">icpc_format · 8 problems</div>
-    </div>
-  </nav>
+  <?php require __DIR__ . '/../includes/nav.php'; ?>
 
   <div class="cover-hero">
     <div class="cover-hero-inner">
@@ -437,12 +518,7 @@ body::after{
     </div><!-- /cover-hero-inner -->
   </div><!-- /cover-hero -->
 
-  <footer class="cover-footer">
-    <div class="cover-footer-inner">
-      <span>// standard input · standard output · no interaction</span>
-      <span>navigate with ← →</span>
-    </div>
-  </footer>
+  <?php require __DIR__ . '/../includes/footer.php'; ?>
 </div>
 
 <!-- ════════════════ VIEWER ════════════════ -->

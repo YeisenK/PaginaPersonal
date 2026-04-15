@@ -281,23 +281,78 @@
     .insc-box { padding: 24px 20px; }
   }
 </style>
+<style>
+  /* Global nav burger + global footer (partials) */
+  #nav-toggle { display: none; }
+  .nav-burger {
+    display: none; width: 40px; height: 40px; cursor: pointer; position: relative;
+    border: 1px solid var(--border, #27272a); border-radius: 6px; background: rgba(17,22,32,0.6);
+  }
+  .nav-burger span,
+  .nav-burger span::before,
+  .nav-burger span::after {
+    content: ''; position: absolute; left: 10px; right: 10px; height: 2px;
+    background: var(--green, #4af0a0); border-radius: 2px;
+    transition: transform .25s, opacity .25s, top .25s;
+  }
+  .nav-burger span { top: 50%; transform: translateY(-50%); }
+  .nav-burger span::before { top: -8px; }
+  .nav-burger span::after  { top:  8px; }
+  #nav-toggle:checked ~ .nav-burger span { background: transparent; }
+  #nav-toggle:checked ~ .nav-burger span::before { top: 0; transform: rotate(45deg); }
+  #nav-toggle:checked ~ .nav-burger span::after  { top: 0; transform: rotate(-45deg); }
+  @media (max-width: 720px) {
+    nav { flex-wrap: wrap; }
+    .nav-burger { display: block; order: 2; }
+    .nav-links {
+      order: 3; flex-basis: 100%;
+      display: none !important; flex-direction: column; gap: 4px;
+      margin-top: 14px; padding: 14px 0 4px;
+      border-top: 1px solid var(--border, #27272a);
+    }
+    #nav-toggle:checked ~ .nav-links { display: flex !important; }
+    .nav-links a { display: block; padding: 10px 8px; font-size: .85rem; }
+  }
+
+  footer.site-footer {
+    display: block; padding: 32px 48px 24px;
+    border-top: 1px solid rgba(74,240,160,0.08);
+    color: var(--muted, #5a6a82); font-size: .82rem;
+    position: relative; z-index: 2;
+  }
+  .site-footer .footer-inner {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 24px; flex-wrap: wrap; max-width: 1200px; margin: 0 auto;
+  }
+  .site-footer .footer-brand .footer-name { font-weight: 600; letter-spacing: .02em; }
+  .site-footer .footer-brand .footer-desc { color: var(--muted, #5a6a82); font-size: .78rem; margin-top: 4px; }
+  .site-footer .footer-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .site-footer .footer-link,
+  .site-footer .footer-email {
+    color: var(--muted, #5a6a82); background: transparent; border: 0; padding: 4px 2px;
+    font: inherit; cursor: pointer; letter-spacing: .02em;
+    border-bottom: 1px dashed transparent; transition: color .2s, border-color .2s;
+  }
+  .site-footer .footer-link:hover,
+  .site-footer .footer-email:hover,
+  .site-footer .footer-email:focus-visible {
+    color: var(--green, #4af0a0); border-bottom-color: var(--green, #4af0a0); outline: none;
+  }
+  .site-footer .footer-email.copied { color: var(--green, #4af0a0); border-bottom-color: var(--green, #4af0a0); }
+  .site-footer .footer-copy {
+    max-width: 1200px; margin: 18px auto 0; font-size: .72rem;
+    color: var(--muted, #5a6a82); opacity: .7; text-align: center;
+  }
+  .foot-accent { color: var(--green, #4af0a0); }
+  @media (max-width: 720px) {
+    footer.site-footer { padding: 24px 20px; }
+    .site-footer .footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; }
+  }
+</style>
 </head>
 <body>
 
-<nav>
-  <a href="/" class="nav-logo">
-    YK<span class="dot">.</span>
-  </a>
-  <ul class="nav-links">
-    <li><a href="/#about">About</a></li>
-    <li><a href="/#skills">Skills</a></li>
-    <li><a href="/#projects">Projects</a></li>
-    <li><a href="/blog/">Blog</a></li>
-    <li><a href="/icpc/icpc.html" class="current">ICPC</a></li>
-    <li><a href="/icpc/problemset.html">Problemario</a></li>
-    <li><a href="/#contact">Contact</a></li>
-  </ul>
-</nav>
+<?php require __DIR__ . '/../includes/nav.php'; ?>
 
 <div class="hero">
   <div class="hero-grid"></div>
@@ -667,15 +722,7 @@
   </div>
 </section>
 
-<footer>
-  <div class="footer-left">ICPC Gran Premio de Mexico 2026 · Actualizado abril 2026</div>
-  <div class="footer-right">
-    <span class="footer-tag">Codeforces</span>
-    <span class="footer-tag">BOCA</span>
-    <span class="footer-tag">ICPC LATAM</span>
-    <span class="footer-tag">C++20</span>
-  </div>
-</footer>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
 
 <script>
   const sections = document.querySelectorAll('section[id]');
