@@ -34,6 +34,19 @@ function md_to_html(string $src): string {
             continue;
         }
 
+        // --- imagen standalone (línea que solo contiene ![alt](url)) ---
+        if (preg_match('/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/', $line, $m)) {
+            $url = html_entity_decode($m[2], ENT_QUOTES, 'UTF-8');
+            if (preg_match('#^(https?:|/)#i', $url)) {
+                $alt = htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8');
+                $src = htmlspecialchars($m[2], ENT_QUOTES, 'UTF-8');
+                $cap = $m[1] !== '' ? '<figcaption>' . $alt . '</figcaption>' : '';
+                $out[] = '<figure><img src="' . $src . '" alt="' . $alt . '" loading="lazy">' . $cap . '</figure>';
+            }
+            $i++;
+            continue;
+        }
+
         // --- encabezados ---
         if (preg_match('/^(#{1,6})\s+(.+)$/', $line, $m)) {
             $lvl = strlen($m[1]);

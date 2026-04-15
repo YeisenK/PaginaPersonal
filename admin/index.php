@@ -56,17 +56,19 @@ layout_header('Admin — Panel');
       <td style="color: var(--muted); font-size: 0.85rem;">
         <?= e(date('M d, Y H:i', strtotime($p['updated_at']))) ?>
       </td>
-      <td style="display:flex; gap: 8px; justify-content: flex-end;">
-        <?php if ($p['status'] === 'published'): ?>
-          <a class="btn ghost" href="/blog/post.php?slug=<?= e($p['slug']) ?>" target="_blank">Ver</a>
-        <?php endif; ?>
-        <a class="btn ghost" href="/admin/edit.php?id=<?= (int)$p['id'] ?>">Editar</a>
-        <form method="post" action="/admin/delete.php" style="display:inline;"
-              onsubmit="return confirm('¿Eliminar esta entrada? Esta acción no se puede deshacer.');">
-          <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-          <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-          <button class="btn danger" type="submit">Eliminar</button>
-        </form>
+      <td style="vertical-align: middle;">
+        <div style="display:flex; gap: 8px; justify-content: flex-end; flex-wrap: nowrap; align-items: center;">
+          <?php if ($p['status'] === 'published'): ?>
+            <a class="btn ghost" href="/blog/post.php?slug=<?= e($p['slug']) ?>" target="_blank">Ver</a>
+          <?php endif; ?>
+          <a class="btn ghost" href="/admin/edit.php?id=<?= (int)$p['id'] ?>">Editar</a>
+          <form method="post" action="/admin/delete.php" style="display:inline;"
+                onsubmit="return confirm('¿Eliminar esta entrada? Esta acción no se puede deshacer.');">
+            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+            <button class="btn danger" type="submit">Eliminar</button>
+          </form>
+        </div>
       </td>
     </tr>
   <?php endforeach; ?>

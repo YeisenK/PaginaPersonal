@@ -22,19 +22,19 @@ $stmt->bindValue(':off', $offset,  PDO::PARAM_INT);
 $stmt->execute();
 $posts = $stmt->fetchAll();
 
-layout_header('Blog', 'Notas, apuntes y pensamientos.');
+layout_header('Blog', 'Notes, thoughts and things I\'m building.');
 ?>
 <header style="margin-bottom: 12px;">
   <div style="color: var(--muted); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;">// blog</div>
   <h3>Yeisen's blog</h3>
   <p style="color: var(--muted); max-width: 600px;">
-    Reflexiones sobre ingeniería, programaciónen general y
-    lo que sea que esté construyendo.
+    Thoughts on engineering, programming in general and
+    whatever I happen to be building.
   </p>
 </header>
 
 <?php if (!$posts): ?>
-  <p style="color: var(--muted); margin-top: 48px;">Aún no hay entradas publicadas.</p>
+  <p style="color: var(--muted); margin-top: 48px;">No posts published yet.</p>
 <?php else: ?>
   <div class="post-list">
     <?php foreach ($posts as $p): ?>

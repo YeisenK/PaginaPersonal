@@ -5,6 +5,67 @@ require_once __DIR__ . '/../includes/markdown.php';
 require_once __DIR__ . '/../includes/layout.php';
 require_auth();
 
+// ── Helpers de referencias ──────────────────────────────────────────────────
+
+// Extrae las etiquetas <ref>...</ref> del body_md y las devuelve para el textarea
+function refs_from_body(string $body): string {
+    $body = str_replace(["\r\n", "\r"], "\n", $body);
+    if (!preg_match('/\n##\s+referencias?\s*\n(.*?)(?=\n##\s|\z)/is', $body, $m)) {
+        return '';
+    }
+    preg_match_all('/<ref>(.*?)<\/ref>/is', $m[1], $hits);
+    $out = [];
+    foreach ($hits[1] as $ref) {
+        $ref = trim($ref);
+        if ($ref !== '') $out[] = '<ref>' . $ref . '</ref>';
+    }
+    return implode("\n", $out);
+}
+
+// Devuelve el body_md sin la sección ## Referencias
+function body_strip_refs(string $body): string {
+    $body = str_replace(["\r\n", "\r"], "\n", $body);
+    return rtrim(preg_replace('/\n##\s+referencias?\s*\n.*?(?=\n##\s|\z)/is', '', $body));
+}
+
+// Convierte etiquetas <ref>...</ref> al bloque ## Referencias para guardar en body_md
+function refs_to_md(string $raw): string {
+    preg_match_all('/<ref>(.*?)<\/ref>/is', $raw, $hits);
+    $items = [];
+    foreach ($hits[1] as $ref) {
+        $ref = trim($ref);
+        if ($ref !== '') $items[] = '<ref>' . $ref . '</ref>';
+    }
+    return $items ? "\n\n## Referencias\n\n" . implode("\n", $items) . "\n" : '';
+}
+
+// ── Idiomas soportados ──────────────────────────────────────────────────────
+const LANGS = ['es' => 'Español', 'de' => 'Deutsch', 'zh' => '中文'];
+
+function save_translations(int $post_id, array $post_data): void {
+    foreach (array_keys(LANGS) as $lang) {
+        $t = trim((string)($post_data["lang_{$lang}_title"] ?? ''));
+        $e = trim((string)($post_data["lang_{$lang}_excerpt"] ?? ''));
+        $b = (string)($post_data["lang_{$lang}_body_md"] ?? '');
+        try {
+            if ($t !== '') {
+                db()->prepare(
+                    'INSERT INTO post_translations (post_id, lang, title, excerpt, body_md)
+                     VALUES (?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE title=VALUES(title), excerpt=VALUES(excerpt), body_md=VALUES(body_md)'
+                )->execute([$post_id, $lang, $t, $e, $b]);
+            } else {
+                db()->prepare('DELETE FROM post_translations WHERE post_id = ? AND lang = ?')
+                    ->execute([$post_id, $lang]);
+            }
+        } catch (Throwable) {
+            // table not yet available
+        }
+    }
+}
+
+// ── Estado inicial ──────────────────────────────────────────────────────────
+
 $editing = isset($_GET['id']);
 $post = [
     'id' => 0, 'slug' => '', 'title' => '', 'excerpt' => '',
@@ -12,6 +73,7 @@ $post = [
 ];
 $error = null;
 
+$translations = [];
 if ($editing) {
     $id = (int)$_GET['id'];
     $stmt = db()->prepare('SELECT * FROM posts WHERE id = ?');
@@ -19,26 +81,41 @@ if ($editing) {
     $row = $stmt->fetch();
     if (!$row) { http_response_code(404); exit('Not found'); }
     $post = $row;
+
+    try {
+        $tr = db()->prepare('SELECT lang, title, excerpt, body_md FROM post_translations WHERE post_id = ?');
+        $tr->execute([$post['id']]);
+        foreach ($tr->fetchAll() as $row) $translations[$row['lang']] = $row;
+    } catch (Throwable) {
+        // table not yet available
+    }
 }
+
+// Valores de pantalla (content sin refs, refs separadas)
+$body_display = body_strip_refs($post['body_md']);
+$refs_display = refs_from_body($post['body_md']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
 
-    $title   = trim((string)($_POST['title']   ?? ''));
-    $slug    = trim((string)($_POST['slug']    ?? ''));
-    $excerpt = trim((string)($_POST['excerpt'] ?? ''));
-    $body    = (string)($_POST['body_md']       ?? '');
-    $tags    = trim((string)($_POST['tags']    ?? ''));
-    $status  = $_POST['status'] === 'published' ? 'published' : 'draft';
+    $title    = trim((string)($_POST['title']   ?? ''));
+    $slug     = trim((string)($_POST['slug']    ?? ''));
+    $excerpt  = trim((string)($_POST['excerpt'] ?? ''));
+    $body_raw = (string)($_POST['body_md']      ?? '');   // contenido sin refs
+    $refs_raw = (string)($_POST['refs']         ?? '');   // líneas de referencias
+    $tags     = trim((string)($_POST['tags']    ?? ''));
+    $status   = $_POST['status'] === 'published' ? 'published' : 'draft';
 
-    if ($title === '' || $body === '') {
+    // body completo = contenido + sección ## Referencias generada
+    $body = rtrim($body_raw) . refs_to_md($refs_raw);
+
+    if ($title === '' || trim($body_raw) === '') {
         $error = 'Título y contenido son obligatorios.';
     } else {
         if ($slug === '') $slug = slugify($title);
         if (!preg_match('/^[a-z0-9-]{1,96}$/', $slug)) {
             $error = 'Slug inválido (solo a-z, 0-9 y guiones).';
         } else {
-            // Unicidad del slug
             $chk = db()->prepare('SELECT id FROM posts WHERE slug = ? AND id <> ? LIMIT 1');
             $chk->execute([$slug, (int)$post['id']]);
             if ($chk->fetch()) {
@@ -61,6 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sql .= ' WHERE id = ?';
             $params[] = (int)$post['id'];
             db()->prepare($sql)->execute($params);
+            save_translations((int)$post['id'], $_POST);
             header('Location: /admin/edit.php?id=' . (int)$post['id'] . '&ok=1');
             exit;
         } else {
@@ -71,13 +149,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
             $stmt->execute([$slug, $title, $excerpt, $body, $tags, $status, $pubAt]);
             $newId = (int) db()->lastInsertId();
+            save_translations($newId, $_POST);
             header('Location: /admin/edit.php?id=' . $newId . '&ok=1');
             exit;
         }
     }
 
-    // Preservar datos en formulario tras error
-    $post = array_merge($post, compact('title','slug','excerpt','tags','status') + ['body_md' => $body]);
+    // Preservar en pantalla tras error
+    $body_display = $body_raw;
+    $refs_display = $refs_raw;
+    $post = array_merge($post, compact('title', 'slug', 'excerpt', 'tags', 'status') + ['body_md' => $body]);
 }
 
 layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
@@ -95,9 +176,9 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
     line-height: 1.7;
     letter-spacing: 0.01em;
     tab-size: 4;
-    white-space: pre;
-    overflow-wrap: normal;
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
   }
   .cm-toolbar {
     display: flex; gap: 4px; flex-wrap: wrap;
@@ -119,6 +200,57 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
   .cm-btn:hover { border-color: var(--accent); color: var(--accent); }
   .cm-btn.sep { border: 0; background: 0; color: var(--dim); padding: 0 4px; cursor: default; }
   .field textarea[name="excerpt"] { min-height: unset; resize: vertical; }
+
+  /* Split editor/preview */
+  #editor-split { display: grid; }
+  #editor-split.split-active { grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 700px) {
+    #editor-split.split-active { grid-template-columns: 1fr; }
+    #editor-split.split-active #body-md-raw { display: none; }
+  }
+  #preview-pane {
+    border: 1px solid var(--border); border-radius: 4px;
+    background: var(--bg2); padding: 24px 28px;
+    font-size: 0.97rem; line-height: 1.8; color: #dce5f0;
+    overflow-y: auto; min-height: 520px;
+  }
+  #preview-pane h1,#preview-pane h2,#preview-pane h3,#preview-pane h4
+    { font-family:'Syne',sans-serif; color:var(--text); margin: 24px 0 8px; }
+  #preview-pane h1 { font-size:1.7rem; }
+  #preview-pane h2 { font-size:1.3rem; }
+  #preview-pane h3 { font-size:1.05rem; color:var(--accent); }
+  #preview-pane p  { margin:12px 0; }
+  #preview-pane ul,#preview-pane ol { padding-left:20px; margin:10px 0; }
+  #preview-pane li { margin:3px 0; }
+  #preview-pane a  { color:var(--accent2); text-decoration:underline; }
+  #preview-pane blockquote {
+    border-left:3px solid var(--accent); padding:6px 12px;
+    color:var(--muted); background:rgba(74,240,160,0.04); margin:12px 0;
+  }
+  #preview-pane code {
+    background:var(--surface); border:1px solid var(--border); padding:1px 5px;
+    border-radius:3px; font-family:'Fira Code','Space Mono',monospace; font-size:0.86em; color:var(--accent);
+  }
+  #preview-pane pre {
+    background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent);
+    padding:14px; border-radius:6px; overflow-x:auto; margin:12px 0;
+    font-family:'Fira Code','Space Mono',monospace; font-size:0.85rem; line-height:1.6;
+  }
+  #preview-pane pre code { background:none; border:0; padding:0; color:#d4e4f7; }
+  #preview-pane hr  { border:0; border-top:1px solid var(--border); margin:18px 0; }
+  #preview-pane img { max-width:100%; border-radius:6px; border:1px solid var(--border); }
+  #preview-pane s   { color:var(--muted); }
+  .preview-refs {
+    margin-top:18px; border:1px solid var(--border); border-left:3px solid var(--accent2);
+    border-radius:6px; background:var(--surface); padding:12px 18px;
+  }
+  .preview-refs-title {
+    font-family:'Syne',sans-serif; font-size:0.7rem; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.1em; color:var(--accent2); margin-bottom:8px;
+  }
+  .preview-refs ol { margin:0; padding-left:18px; }
+  .preview-refs li { font-size:0.85rem; color:var(--muted); margin:3px 0; }
+  .preview-refs a  { color:var(--accent2); }
 
   /* Guía rápida */
   .md-guide {
@@ -179,6 +311,38 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
     font-size: 0.75rem;
     color: var(--text);
   }
+  /* Traducciones — window tabs */
+  .lang-tabs { }
+  .lang-tab-nav { display: flex; gap: 3px; }
+  .lang-tab-btn {
+    padding: 7px 20px;
+    border: 1px solid var(--border); border-bottom: none;
+    border-radius: 5px 5px 0 0;
+    background: var(--bg); color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 0.78rem; letter-spacing: 0.1em;
+    cursor: pointer; position: relative; top: 1px;
+    transition: color 0.15s, background 0.15s; user-select: none;
+  }
+  .lang-tab-btn:hover { color: var(--text); background: var(--bg2); }
+  .lang-tab-btn.active { color: var(--accent); background: var(--surface); }
+  .lang-tab-btn.has-content::after {
+    content: ''; display: inline-block; width: 5px; height: 5px;
+    border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle;
+  }
+  .lang-tab-panel {
+    border: 1px solid var(--border);
+    border-radius: 0 6px 6px 6px;
+    background: var(--surface);
+    padding: 16px; display: none;
+  }
+  .lang-tab-panel.active { display: block; }
+  .lang-body-ta {
+    min-height: 380px; resize: vertical;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.9rem; line-height: 1.7; tab-size: 4;
+    white-space: pre-wrap; overflow-wrap: break-word; overflow-x: hidden;
+  }
+
   @media (max-width: 600px) {
     .md-guide-body { grid-template-columns: 1fr; }
   }
@@ -218,7 +382,11 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
     <textarea name="excerpt" maxlength="300" rows="2" style="min-height:unset; height:64px;"><?= e($post['excerpt']) ?></textarea>
   </div>
   <div class="field">
-    <label>Contenido (Markdown)</label>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+      <label style="margin:0;">Contenido (Markdown)</label>
+      <button type="button" id="preview-btn" tabindex="-1" class="cm-btn"
+              style="font-size:0.78rem; padding:3px 12px;">Vista previa</button>
+    </div>
     <div class="cm-toolbar">
       <button type="button" tabindex="-1" class="cm-btn" data-action="bold"      title="Ctrl+B"><b>B</b></button>
       <button type="button" tabindex="-1" class="cm-btn" data-action="italic"    title="Ctrl+I"><i>I</i></button>
@@ -239,7 +407,10 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
       <button type="button" tabindex="-1" class="cm-btn" data-action="ol"        title="Lista numerada">1. ol</button>
       <button type="button" tabindex="-1" class="cm-btn" data-action="hr"        title="Línea horizontal">—</button>
     </div>
-    <textarea id="body-md-raw" name="body_md" required spellcheck="false"><?= e($post['body_md']) ?></textarea>
+    <div id="editor-split">
+      <textarea id="body-md-raw" name="body_md" required spellcheck="false"><?= e($body_display) ?></textarea>
+      <div id="preview-pane" hidden></div>
+    </div>
     <details class="md-guide">
       <summary>Guía rápida</summary>
       <div class="md-guide-body">
@@ -277,6 +448,52 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
       </div>
     </details>
   </div>
+  <div class="field">
+    <label>Referencias</label>
+    <textarea name="refs" id="refs-raw" spellcheck="false"
+              placeholder="<ref>Apellido, A. A. (Año). Título. Revista, vol(n), pp. https://doi.org/xxx</ref>&#10;<ref>Apellido, B. (Año). Título del libro. Editorial.</ref>"
+              style="min-height:unset; height:130px; resize:vertical; font-family:'JetBrains Mono','Fira Code',monospace; font-size:0.85rem; line-height:1.6;"><?= e($refs_display) ?></textarea>
+    <small style="color:var(--muted);">Una referencia por etiqueta <code>&lt;ref&gt;…&lt;/ref&gt;</code> en formato APA. Las URLs dentro se vuelven clickeables automáticamente.</small>
+  </div>
+  <div class="field">
+    <label style="margin-bottom: 10px; display: block;">Traducciones</label>
+    <small style="color:var(--muted); display:block; margin-bottom: 12px;">
+      Deja el título vacío para que el idioma no aparezca en el post.
+    </small>
+    <div class="lang-tabs">
+      <div class="lang-tab-nav">
+        <?php foreach (LANGS as $lc => $lname):
+          $active = array_key_first(LANGS) === $lc ? ' active' : '';
+          $has    = !empty($translations[$lc]['title']) ? ' has-content' : '';
+        ?>
+          <button type="button" class="lang-tab-btn<?= $active . $has ?>"
+                  data-target="ltab-<?= $lc ?>"><?= strtoupper($lc) ?></button>
+        <?php endforeach; ?>
+      </div>
+      <?php foreach (LANGS as $lc => $lname):
+        $active = array_key_first(LANGS) === $lc ? ' active' : '';
+      ?>
+      <div id="ltab-<?= $lc ?>" class="lang-tab-panel<?= $active ?>">
+        <div class="field">
+          <label>Título (<?= strtoupper($lc) ?>)</label>
+          <input type="text" name="lang_<?= $lc ?>_title" maxlength="200"
+                 value="<?= e($translations[$lc]['title'] ?? '') ?>">
+        </div>
+        <div class="field">
+          <label>Resumen (<?= strtoupper($lc) ?>, opcional)</label>
+          <textarea name="lang_<?= $lc ?>_excerpt" rows="2"
+                    style="min-height:unset; height:64px;"><?= e($translations[$lc]['excerpt'] ?? '') ?></textarea>
+        </div>
+        <div class="field">
+          <label>Contenido (<?= strtoupper($lc) ?>, Markdown)</label>
+          <textarea name="lang_<?= $lc ?>_body_md" class="lang-body-ta"
+                    spellcheck="false"><?= e($translations[$lc]['body_md'] ?? '') ?></textarea>
+        </div>
+      </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+
   <div style="display:flex; gap: 10px;">
     <button class="btn" type="submit"><?= $editing ? 'Guardar cambios' : 'Crear entrada' ?></button>
     <a class="btn ghost" href="/admin/">Cancelar</a>
@@ -428,6 +645,188 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
           ta.setSelectionRange(s + 5, s + 5);
           savePos();
           break;
+        case 'refs':
+          s = ta.selectionStart;
+          text = '\n\n## Referencias\n\n- [Título](url)\n';
+          ins(s, s, text);
+          ta.setSelectionRange(s + text.length, s + text.length);
+          savePos();
+          break;
+      }
+    });
+  });
+
+  // ── Renderer Markdown JS (espeja el parser PHP) ──────────────────────────
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function mdInline(s) {
+    s = esc(s);
+    // Extraer inline-code para protegerlo de otras sustituciones
+    var codes = [];
+    s = s.replace(/`([^`]+)`/g, function(_, c) {
+      codes.push(c); return '\x00C' + (codes.length - 1) + '\x00';
+    });
+    // Imágenes
+    s = s.replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g,
+      '<img src="$2" alt="$1" loading="lazy">');
+    // Enlaces
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+|\/[^)\s]*|#[^)\s]*)\)/g,
+      '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    // Negrita, cursiva, tachado
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*([^*]+)\*/g,     '<em>$1</em>');
+    s = s.replace(/~~([^~]+)~~/g,     '<s>$1</s>');
+    // Restaurar inline-code
+    s = s.replace(/\x00C(\d+)\x00/g, function(_, i) {
+      return '<code>' + esc(codes[+i]) + '</code>';
+    });
+    s = s.replace(/\n/g, '<br>');
+    return s;
+  }
+
+  function mdToHtml(src) {
+    src = src.replace(/\r\n|\r/g, '\n');
+    var lines = src.split('\n'), out = [], i = 0, n = lines.length, m, buf, items;
+
+    while (i < n) {
+      var line = lines[i];
+
+      // Bloque de código cercado
+      m = line.match(/^```([a-zA-Z0-9_+\-]*)\s*$/);
+      if (m) {
+        var lang = m[1]; buf = []; i++;
+        while (i < n && !/^```\s*$/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        var cls = lang ? ' class="lang-' + esc(lang) + '"' : '';
+        out.push('<pre><code' + cls + '>' + esc(buf.join('\n')) + '</code></pre>');
+        continue;
+      }
+      // Encabezados
+      m = line.match(/^(#{1,6})\s+(.+)$/);
+      if (m) { var l = m[1].length; out.push('<h'+l+'>'+mdInline(m[2])+'</h'+l+'>'); i++; continue; }
+      // Línea horizontal
+      if (/^---+\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
+      // Blockquote
+      if (/^>\s?/.test(line)) {
+        buf = [];
+        while (i < n && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/,''));
+        out.push('<blockquote>' + mdInline(buf.join(' ')) + '</blockquote>');
+        continue;
+      }
+      // Lista sin orden
+      if (/^\s*[-*]\s+.+/.test(line)) {
+        items = [];
+        while (i < n && /^\s*[-*]\s+(.+)/.test(lines[i]))
+          items.push('<li>' + mdInline(lines[i++].replace(/^\s*[-*]\s+/,'')) + '</li>');
+        out.push('<ul>' + items.join('') + '</ul>');
+        continue;
+      }
+      // Lista numerada
+      if (/^\s*\d+\.\s+.+/.test(line)) {
+        items = [];
+        while (i < n && /^\s*\d+\.\s+.+/.test(lines[i]))
+          items.push('<li>' + mdInline(lines[i++].replace(/^\s*\d+\.\s+/,'')) + '</li>');
+        out.push('<ol>' + items.join('') + '</ol>');
+        continue;
+      }
+      // Línea vacía
+      if (line.trim() === '') { i++; continue; }
+      // Párrafo
+      buf = [];
+      while (i < n && lines[i].trim() !== ''
+        && !/^#{1,6}\s/.test(lines[i]) && !/^```/.test(lines[i])
+        && !/^>\s?/.test(lines[i])     && !/^\s*[-*]\s+/.test(lines[i])
+        && !/^\s*\d+\.\s+/.test(lines[i]) && !/^---+\s*$/.test(lines[i]))
+        buf.push(lines[i++]);
+      if (buf.length) out.push('<p>' + mdInline(buf.join('\n')) + '</p>');
+    }
+    return out.join('\n');
+  }
+
+  function refsToHtml(raw) {
+    var items = [], re = /<ref>([\s\S]*?)<\/ref>/gi, m;
+    while ((m = re.exec(raw || '')) !== null) {
+      var text = m[1].trim();
+      if (!text) continue;
+      // Escapar y luego hacer clickeables las URLs
+      var html = esc(text).replace(/(https?:\/\/[^\s<>&]+)/g,
+        '<a href="$1" target="_blank" rel="noopener">$1</a>');
+      items.push('<li>' + html + '</li>');
+    }
+    if (!items.length) return '';
+    return '<div class="preview-refs"><div class="preview-refs-title">Referencias (APA)</div><ol>'
+           + items.join('') + '</ol></div>';
+  }
+
+  // ── Toggle & actualización en vivo ─────────────────────────────────────────
+  var btn        = document.getElementById('preview-btn');
+  var pane       = document.getElementById('preview-pane');
+  var split      = document.getElementById('editor-split');
+  var refsTA     = document.getElementById('refs-raw');
+  var active     = false;
+  var debTimer;
+
+  function render() {
+    pane.innerHTML = mdToHtml(ta.value) + refsToHtml(refsTA ? refsTA.value : '');
+  }
+
+  function debounce() {
+    if (!active) return;
+    clearTimeout(debTimer);
+    debTimer = setTimeout(render, 220);
+  }
+
+  btn.addEventListener('click', function () {
+    active = !active;
+    if (active) {
+      render();
+      pane.hidden = false;
+      split.classList.add('split-active');
+      btn.textContent = 'Cerrar preview';
+    } else {
+      pane.hidden = true;
+      split.classList.remove('split-active');
+      btn.textContent = 'Vista previa';
+    }
+  });
+
+  ta.addEventListener('input', debounce);
+  if (refsTA) refsTA.addEventListener('input', debounce);
+})(); // fin IIFE principal
+
+// ── Lang tabs ──────────────────────────────────────────────────────────────
+(function () {
+  document.querySelectorAll('.lang-tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var nav = btn.closest('.lang-tab-nav');
+      nav.querySelectorAll('.lang-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var tabs = btn.closest('.lang-tabs');
+      tabs.querySelectorAll('.lang-tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      tabs.querySelector('#' + btn.getAttribute('data-target')).classList.add('active');
+    });
+  });
+
+  // Tab=4 spaces en los textareas de traducción
+  document.querySelectorAll('.lang-body-ta').forEach(function (ta) {
+    ta.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      e.preventDefault();
+      var s = ta.selectionStart, v = ta.value;
+      if (!e.shiftKey) {
+        document.execCommand('insertText', false, '    ');
+      } else {
+        var lineStart = v.lastIndexOf('\n', s - 1) + 1, spaces = 0;
+        while (spaces < 4 && v[lineStart + spaces] === ' ') spaces++;
+        if (spaces > 0) {
+          ta.setSelectionRange(lineStart, lineStart + spaces);
+          document.execCommand('insertText', false, '');
+          ta.setSelectionRange(Math.max(lineStart, s - spaces), Math.max(lineStart, s - spaces));
+        }
       }
     });
   });
