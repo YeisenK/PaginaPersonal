@@ -1,0 +1,314 @@
+% ============================================================
+%  Documentación técnica — Sitio personal (Pagina personal)
+%  Autor: Yeisen Kenneth
+% ============================================================
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+
+\geometry{
+  top=2.5cm, bottom=2.5cm,
+  left=2.8cm, right=2.8cm
+}
+
+% Colores
+\definecolor{accent}{HTML}{4af0a0}
+\definecolor{bg}{HTML}{1e2736}
+\definecolor{codebg}{HTML}{0d1117}
+\definecolor{muted}{HTML}{5a6a82}
+\definecolor{kw}{HTML}{ff79c6}
+\definecolor{str}{HTML}{f1fa8c}
+\definecolor{cmt}{HTML}{6272a4}
+
+% Estilo de código
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small\color{white},
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numbers=left,
+  numberstyle=\tiny\color{muted},
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{bg},
+  breaklines=true,
+  breakatwhitespace=false,
+  tabsize=4,
+  showstringspaces=false,
+  xleftmargin=1.5em,
+  framexleftmargin=1.5em,
+}
+
+% Encabezado / pie
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\texttt{Pagina personal} --- Documentación técnica}
+\fancyhead[R]{\small\texttt{yeisen.kenneth@gmail.com}}
+\fancyfoot[C]{\thepage}
+
+% Títulos
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}[\vspace{-2pt}\rule{\linewidth}{0.4pt}]
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  citecolor=accent,
+  pdftitle={Documentación técnica — Pagina personal},
+  pdfauthor={Yeisen Kenneth},
+}
+
+% ============================================================
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries Pagina personal\par}
+  \vspace{0.5cm}
+  {\Large Documentación técnica\par}
+  \vspace{1.5cm}
+  {\large\texttt{yeisen.kenneth@gmail.com}\par}
+  \vfill
+  {\small Última revisión: \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Descripción general}
+
+El proyecto es un sitio web personal desarrollado en PHP puro (sin framework),
+que incluye una página principal estática, un blog con sistema de entradas,
+y un panel de administración protegido. El diseño sigue una estética oscura
+con tipografía monoespaciada y acentos en verde (\texttt{\#4af0a0}).
+
+\subsection{Tecnologías utilizadas}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Backend:} PHP 8+ con declaraciones de tipos estrictas (\texttt{declare(strict\_types=1)}).
+  \item \textbf{Base de datos:} SQLite, accedida vía PDO.
+  \item \textbf{Markdown:} Procesador propio (sin dependencias externas) en \texttt{includes/markdown.php}.
+  \item \textbf{Frontend:} HTML5, CSS3 personalizado, JavaScript vanilla.
+  \item \textbf{Editor de contenido:} CodeMirror 5 (cargado desde CDN) en el panel admin.
+  \item \textbf{Tipografías:} \textit{Syne} (titulares) y \textit{Space Mono} (cuerpo), vía Google Fonts.
+\end{itemize}
+
+% ============================================================
+\section{Estructura de directorios}
+
+\begin{lstlisting}[language=bash, caption={Árbol del proyecto}]
+Pagina personal/
+├── admin/
+│   ├── _form.php      # Formulario compartido nueva/editar entrada
+│   ├── delete.php     # Eliminar una entrada
+│   ├── edit.php       # Vista de edición (carga _form.php)
+│   ├── index.php      # Panel principal (lista de entradas)
+│   ├── login.php      # Autenticación del administrador
+│   ├── logout.php     # Cierre de sesión
+│   ├── new.php        # Vista de nueva entrada (carga _form.php)
+│   └── setup.php      # Inicialización de la base de datos
+├── assets/
+│   ├── css/
+│   │   └── site.css   # Estilos globales
+│   └── js/            # (reservado para scripts futuros)
+├── blog/
+│   ├── index.php      # Listado paginado de entradas
+│   └── post.php       # Vista de una entrada individual
+├── db/                # Archivo SQLite (generado por setup.php)
+├── docs/
+│   └── documentacion.tex  # Este documento
+├── icpc/              # Sección de problemas ICPC
+├── img/               # Imágenes estáticas (favicon, etc.)
+├── includes/
+│   ├── auth.php       # Funciones de autenticación y CSRF
+│   ├── config.php     # Configuración global (site_name, etc.)
+│   ├── db.php         # Singleton de conexión PDO
+│   ├── footer.php     # Pie de página HTML
+│   ├── layout.php     # layout_header() / layout_footer()
+│   ├── markdown.php   # Procesador Markdown propio
+│   └── nav.php        # Barra de navegación
+└── index.php          # Página principal (landing)
+\end{lstlisting}
+
+% ============================================================
+\section{Base de datos}
+
+La base de datos es un único archivo SQLite situado en \texttt{db/}.
+La tabla principal es \texttt{posts}:
+
+\begin{center}
+\begin{tabular}{llp{7cm}}
+  \toprule
+  \textbf{Columna} & \textbf{Tipo} & \textbf{Descripción} \\
+  \midrule
+  \texttt{id}           & INTEGER PK & Identificador autoincremental. \\
+  \texttt{slug}         & TEXT UNIQUE & URL amigable, solo \texttt{a-z}, \texttt{0-9} y guiones. \\
+  \texttt{title}        & TEXT & Título de la entrada. \\
+  \texttt{excerpt}      & TEXT & Resumen corto; se autogenera si se deja vacío. \\
+  \texttt{body\_md}     & TEXT & Contenido en formato Markdown. \\
+  \texttt{tags}         & TEXT & Etiquetas separadas por coma. \\
+  \texttt{status}       & TEXT & \texttt{'draft'} o \texttt{'published'}. \\
+  \texttt{published\_at}& DATETIME & Fecha de publicación (NULL si borrador). \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+El esquema se inicializa ejecutando \texttt{/admin/setup.php} una sola vez.
+La conexión PDO se obtiene a través del singleton \texttt{db()} definido en
+\texttt{includes/db.php}.
+
+% ============================================================
+\section{Sistema de autenticación}
+
+El acceso al panel de administración se gestiona en \texttt{includes/auth.php}.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item La función \texttt{require\_auth()} redirige a \texttt{/admin/login.php}
+        si no hay sesión activa.
+  \item Las contraseñas se almacenan con \texttt{password\_hash()} y se verifican
+        con \texttt{password\_verify()}.
+  \item Cada formulario POST incluye un token CSRF generado con
+        \texttt{csrf\_token()} y validado con \texttt{csrf\_require()}.
+        Los tokens se almacenan en la sesión PHP.
+\end{itemize}
+
+% ============================================================
+\section{Procesador Markdown}
+
+El archivo \texttt{includes/markdown.php} implementa un subconjunto seguro de
+Markdown \textbf{sin dependencias externas}. Todo el texto se escapa con
+\texttt{htmlspecialchars} antes de transformarse, por lo que no se permite
+HTML crudo del autor.
+
+\subsection{Elementos soportados}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Encabezados \texttt{\#} a \texttt{\#\#\#\#\#\#}
+  \item Bloques de código cercado (\texttt{```lang})
+  \item Código inline (\texttt{`código`})
+  \item \textbf{Negrita} (\texttt{**texto**}), \textit{cursiva} (\texttt{*texto*})
+  \item Tachado (\texttt{\textasciitilde\textasciitilde texto\textasciitilde\textasciitilde})
+  \item Listas ordenadas y sin orden
+  \item Blockquotes (\texttt{> texto})
+  \item Regla horizontal (\texttt{---})
+  \item Enlaces (\texttt{[texto](url)}) e imágenes (\texttt{![alt](url)})
+  \item Párrafos con salto de línea doble
+\end{itemize}
+
+La función \texttt{md\_excerpt(\$body)} extrae automáticamente los primeros
+\textasciitilde 160 caracteres del contenido como resumen de la entrada.
+
+% ============================================================
+\section{Panel de administración}
+
+\subsection{Rutas del admin}
+
+\begin{center}
+\begin{tabular}{lp{9cm}}
+  \toprule
+  \textbf{Ruta} & \textbf{Función} \\
+  \midrule
+  \texttt{/admin/}           & Lista todas las entradas con estado y acciones. \\
+  \texttt{/admin/new.php}    & Formulario para crear una nueva entrada. \\
+  \texttt{/admin/edit.php?id=\{n\}} & Formulario de edición de la entrada \texttt{n}. \\
+  \texttt{/admin/delete.php} & Elimina una entrada (POST + CSRF). \\
+  \texttt{/admin/login.php}  & Formulario de autenticación. \\
+  \texttt{/admin/logout.php} & Cierra la sesión y redirige a login. \\
+  \texttt{/admin/setup.php}  & Crea las tablas en SQLite (uso único). \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Editor de contenido (CodeMirror)}
+
+El campo de contenido en \texttt{admin/\_form.php} usa CodeMirror 5 con:
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Resaltado de sintaxis Markdown.
+  \item Números de línea.
+  \item \textbf{Tab} para indentar / insertar tabulación.
+  \item \textbf{Shift+Tab} para desindent.
+  \item \textbf{Ctrl+B} / \textbf{Ctrl+I} para negrita / cursiva.
+  \item \textbf{Ctrl+/} para comentar línea.
+  \item Barra de herramientas con acciones rápidas: headings, listas,
+        bloques de código, enlaces, imágenes, citas, etc.
+  \item Tema \textit{Dracula} coherente con la paleta oscura del sitio.
+\end{itemize}
+
+El valor del editor se sincroniza con el \texttt{<textarea>} subyacente
+al momento de enviar el formulario mediante \texttt{editor.save()}.
+
+% ============================================================
+\section{Blog público}
+
+\subsection{Listado de entradas (\texttt{/blog/index.php})}
+
+Muestra las entradas con \texttt{status = 'published'} ordenadas por fecha
+de publicación descendente, con paginación de 10 entradas por página.
+
+\subsection{Vista de entrada (\texttt{/blog/post.php?slug=\{slug\}})}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Recupera la entrada por \texttt{slug}.
+  \item Convierte \texttt{body\_md} a HTML con \texttt{md\_to\_html()}.
+  \item Muestra navegación anterior / siguiente entre entradas publicadas.
+  \item Retorna HTTP 404 si la entrada no existe o no está publicada.
+\end{itemize}
+
+% ============================================================
+\section{Estilos (CSS)}
+
+El único archivo de estilos es \texttt{assets/css/site.css}.
+Define variables CSS globales en \texttt{:root}:
+
+\begin{lstlisting}[language=CSS, caption={Variables de color principales}]
+:root {
+  --bg:      #080a0f;   /* fondo principal */
+  --bg2:     #0d1117;   /* fondo secundario (código, inputs) */
+  --surface: #111620;   /* tarjetas y paneles */
+  --border:  #1e2736;   /* bordes */
+  --accent:  #4af0a0;   /* verde principal */
+  --accent2: #00c4ff;   /* azul (hover en links) */
+  --accent3: #ff6b35;   /* naranja (peligro / errores) */
+  --text:    #e8edf5;   /* texto principal */
+  --muted:   #5a6a82;   /* texto secundario / labels */
+}
+\end{lstlisting}
+
+El diseño es responsivo con breakpoints en \texttt{720px} y \texttt{560px}.
+
+% ============================================================
+\section{Despliegue}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Copiar el proyecto al servidor con soporte PHP 8+ y extensión SQLite.
+  \item Dar permisos de escritura al directorio \texttt{db/}.
+  \item Acceder a \texttt{/admin/setup.php} una vez para inicializar la base de datos.
+  \item Eliminar o proteger \texttt{setup.php} tras la inicialización.
+  \item Configurar el servidor web para que \texttt{/} apunte a \texttt{index.php}
+        y \texttt{/blog/} a \texttt{blog/index.php}.
+\end{enumerate}
+
+Para desarrollo local se puede usar el servidor embebido de PHP:
+
+\begin{lstlisting}[language=bash, caption={Servidor de desarrollo}]
+php -S localhost:8000 -t /ruta/a/Pagina\ personal
+\end{lstlisting}
+
+\end{document}

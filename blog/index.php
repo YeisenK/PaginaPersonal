@@ -42,7 +42,7 @@ layout_header('Blog', 'Notas, apuntes y pensamientos.');
         <div class="post-meta"><?= e(date('M d, Y', strtotime($p['published_at']))) ?></div>
         <h2><?= e($p['title']) ?></h2>
         <?php if (!empty($p['excerpt'])): ?>
-          <p class="post-excerpt"><?= e($p['excerpt']) ?></p>
+          <p class="post-excerpt"><?= nl2br(e($p['excerpt'])) ?></p>
         <?php endif; ?>
         <?php if (!empty($p['tags'])):
               foreach (array_filter(array_map('trim', explode(',', $p['tags']))) as $t): ?>

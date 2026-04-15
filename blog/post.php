@@ -52,6 +52,44 @@ $html = md_to_html($p['body_md']);
 
 layout_header($p['title'], $p['excerpt'] ?? '');
 ?>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Zona de lectura con fondo sólido de alto contraste */
+  .reading-area {
+    background: #111620;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 48px 56px;
+    margin-top: 8px;
+  }
+  .reading-area .prose {
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: #dce5f0;
+  }
+  .reading-area .prose p  { color: #dce5f0; margin: 20px 0; }
+  .reading-area .prose li { color: #dce5f0; }
+  .reading-area .prose h1,
+  .reading-area .prose h2,
+  .reading-area .prose h3,
+  .reading-area .prose h4 { margin-top: 36px; }
+  .reading-area .prose a  { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Fira Code solo para código */
+  .reading-area .prose code,
+  .reading-area .prose pre {
+    font-family: 'Fira Code', 'Space Mono', monospace;
+    font-variant-ligatures: common-ligatures;
+    font-size: 0.88rem;
+  }
+  .reading-area .prose pre { line-height: 1.65; }
+
+  @media (max-width: 640px) {
+    .reading-area { padding: 28px 20px; }
+  }
+</style>
 <article>
   <p><a class="back-link" href="/blog/">← Todas las entradas</a></p>
   <header style="margin: 24px 0 32px;">
@@ -62,7 +100,9 @@ layout_header($p['title'], $p['excerpt'] ?? '');
       <span class="tag"><?= e($t) ?></span>
     <?php endforeach; endif; ?>
   </header>
-  <div class="prose"><?= $html /* ya sanitizado en md_to_html */ ?></div>
+  <div class="reading-area">
+    <div class="prose"><?= $html /* ya sanitizado en md_to_html */ ?></div>
+  </div>
 
   <?php if ($prev || $next): ?>
     <nav class="post-nav" aria-label="Navegación entre entradas">

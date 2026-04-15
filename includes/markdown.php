@@ -163,8 +163,10 @@ function slugify(string $text): string {
 // Resumen plano para listados
 function md_excerpt(string $src, int $chars = 180): string {
     $plain = preg_replace('/```.*?```/s', '', $src);
-    $plain = preg_replace('/[#>*_`\-]+/', ' ', $plain);
-    $plain = preg_replace('/\s+/', ' ', $plain);
+    $plain = preg_replace('/[#>*_`]+/', ' ', $plain);
+    $plain = preg_replace('/^\s*[-*\d.]+\s+/m', '', $plain); // marcadores de lista
+    $plain = preg_replace('/[ \t]+/', ' ', $plain);           // espacios horizontales
+    $plain = preg_replace('/\n{3,}/', "\n\n", $plain);        // máx. doble salto
     $plain = trim($plain);
     if (mb_strlen($plain) <= $chars) return $plain;
     return mb_substr($plain, 0, $chars) . '…';

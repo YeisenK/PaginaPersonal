@@ -597,7 +597,7 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
         <div class="latest-post-body">
           <h3 class="latest-post-title"><?= h($featured['title']) ?></h3>
           <?php if ($fExcerpt !== ''): ?>
-            <p class="latest-post-excerpt"><?= h($fExcerpt) ?></p>
+            <p class="latest-post-excerpt"><?= nl2br(h($fExcerpt)) ?></p>
           <?php endif; ?>
         </div>
         <span class="latest-post-cta">
@@ -875,7 +875,7 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
             <div class="date"><?= h(date('M d, Y', strtotime($p['published_at']))) ?></div>
             <h3><?= h($p['title']) ?></h3>
             <?php if (!empty($p['excerpt'])): ?>
-              <p><?= h($p['excerpt']) ?></p>
+              <p><?= nl2br(h($p['excerpt'])) ?></p>
             <?php endif; ?>
             <span class="read">Read post →</span>
           </a>
