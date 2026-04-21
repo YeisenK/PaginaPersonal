@@ -268,7 +268,6 @@
 
   @media (max-width: 900px) {
     nav { padding: 0 20px; }
-    .nav-links { display: none; }
     section, .hero { padding: 60px 20px; }
     footer { padding: 40px 20px; }
     .scoring-grid, .what-grid { grid-template-columns: 1fr; }
@@ -285,32 +284,39 @@
   /* Global nav burger + global footer (partials) */
   #nav-toggle { display: none; }
   .nav-burger {
-    display: none; width: 40px; height: 40px; cursor: pointer; position: relative;
-    border: 1px solid var(--border, #27272a); border-radius: 6px; background: rgba(17,22,32,0.6);
+    display: block;
+    width: 40px; height: 40px; cursor: pointer; position: relative;
+    border: 1px solid var(--border, #27272a); border-radius: 6px;
+    background: rgba(17,22,32,0.6); transition: border-color 0.2s;
+    flex-shrink: 0; order: 2;
   }
-  .nav-burger span,
-  .nav-burger span::before,
-  .nav-burger span::after {
-    content: ''; position: absolute; left: 10px; right: 10px; height: 2px;
+  @media (min-width: 901px) {
+    .nav-burger { display: none; }
+  }
+  .nav-burger:hover { border-color: var(--green, #4af0a0); }
+  .nav-burger::before,
+  .nav-burger::after,
+  .nav-burger span {
+    content: ''; position: absolute;
+    left: 9px; right: 9px; height: 2px;
     background: var(--green, #4af0a0); border-radius: 2px;
-    transition: transform .25s, opacity .25s, top .25s;
+    transition: transform 0.25s, top 0.25s, background 0.25s, opacity 0.25s;
   }
-  .nav-burger span { top: 50%; transform: translateY(-50%); }
-  .nav-burger span::before { top: -8px; }
-  .nav-burger span::after  { top:  8px; }
-  #nav-toggle:checked ~ .nav-burger span { background: transparent; }
-  #nav-toggle:checked ~ .nav-burger span::before { top: 0; transform: rotate(45deg); }
-  #nav-toggle:checked ~ .nav-burger span::after  { top: 0; transform: rotate(-45deg); }
-  @media (max-width: 720px) {
+  .nav-burger::before { top: 12px; }
+  .nav-burger span    { top: 19px; }
+  .nav-burger::after  { top: 26px; }
+  #nav-toggle:checked ~ .nav-burger span    { opacity: 0; }
+  #nav-toggle:checked ~ .nav-burger::before { top: 19px; transform: rotate(45deg); }
+  #nav-toggle:checked ~ .nav-burger::after  { top: 19px; transform: rotate(-45deg); }
+  @media (max-width: 900px) {
     nav { flex-wrap: wrap; }
-    .nav-burger { display: block; order: 2; }
     .nav-links {
       order: 3; flex-basis: 100%;
-      display: none !important; flex-direction: column; gap: 4px;
+      display: none; flex-direction: column; gap: 4px;
       margin-top: 14px; padding: 14px 0 4px;
       border-top: 1px solid var(--border, #27272a);
     }
-    #nav-toggle:checked ~ .nav-links { display: flex !important; }
+    #nav-toggle:checked ~ .nav-links { display: flex; }
     .nav-links a { display: block; padding: 10px 8px; font-size: .85rem; }
   }
 
@@ -719,6 +725,17 @@
       </div>
       <div class="deadline-badge">Fecha limite de inscripcion: 7 de abril de 2026, 14:00 hrs</div>
     </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="problemset">
+  <div class="max-w">
+    <div class="section-label">08 / Practica</div>
+    <h2>Problemset</h2>
+    <p style="color:var(--muted);font-size:15px;max-width:600px;margin-bottom:32px;font-weight:300;">Coleccion de problemas seleccionados para entrenar los temas cubiertos en esta guia. Organizados por tema y dificultad.</p>
+    <a href="/icpc/problemset.php" style="display:inline-flex;align-items:center;gap:10px;padding:14px 22px;background:var(--green-dim);border:1px solid rgba(45,254,154,0.25);border-radius:var(--radius);color:var(--green);font-family:var(--font-mono);font-size:13px;letter-spacing:0.04em;text-transform:uppercase;text-decoration:none;transition:background .2s, border-color .2s;" onmouseover="this.style.background='rgba(74,240,160,0.2)';this.style.borderColor='rgba(45,254,154,0.4)'" onmouseout="this.style.background='var(--green-dim)';this.style.borderColor='rgba(45,254,154,0.25)'">Ir al Problemset &rarr;</a>
   </div>
 </section>
 

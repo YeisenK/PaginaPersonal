@@ -2,7 +2,7 @@
 
 return [
     'db' => [
-        'host'     => 'yeisen.dev',
+        'host'     => 'localhost',
         'name'     => 'u989580920_Pagp',      //
         'user'     => 'u989580920_V0id',
         'pass'     => 'e_W2y456sgzdL3',

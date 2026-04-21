@@ -5,10 +5,17 @@ function e(?string $s): string {
     return htmlspecialchars($s ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-function layout_header(string $title, string $desc = ''): void {
+function layout_header(string $title, string $desc = '', array $opts = []): void {
     if (!headers_sent()) header('Content-Type: text/html; charset=UTF-8');
-    $cfg = cfg();
+    $cfg      = cfg();
     $siteName = $cfg['site_name'];
+    $siteUrl  = $cfg['site_url'];
+
+    $ogType    = $opts['og_type']   ?? 'website';
+    $ogImage   = $opts['og_image']  ?? $siteUrl . '/img/icono.png';
+    $canonical = $opts['canonical'] ?? $siteUrl . strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
+    $headExtra = $opts['head_extra'] ?? '';
+    $showFeed  = $opts['feed']      ?? false;
     ?><!DOCTYPE html>
 <html lang="es">
 <head>
@@ -16,54 +23,33 @@ function layout_header(string $title, string $desc = ''): void {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="<?= e($desc) ?>">
 <title><?= e($title) ?> — <?= e($siteName) ?></title>
+<link rel="canonical" href="<?= e($canonical) ?>">
+<meta property="og:type"        content="<?= e($ogType) ?>">
+<meta property="og:title"       content="<?= e($title) ?> — <?= e($siteName) ?>">
+<meta property="og:description" content="<?= e($desc) ?>">
+<meta property="og:url"         content="<?= e($canonical) ?>">
+<meta property="og:image"       content="<?= e($ogImage) ?>">
+<meta property="og:site_name"   content="<?= e($siteName) ?>">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="<?= e($title) ?> — <?= e($siteName) ?>">
+<meta name="twitter:description" content="<?= e($desc) ?>">
+<meta name="twitter:image"       content="<?= e($ogImage) ?>">
 <link rel="icon" type="image/png" href="/img/icono.png">
 <link rel="apple-touch-icon" href="/img/icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Syne:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/site.css">
-<style>
-  /* Mobile nav (hamburger) — sólo en páginas con layout_header */
-  #nav-toggle { display: none; }
-  .nav-burger {
-    display: none;
-    width: 40px; height: 40px; cursor: pointer; position: relative;
-    border: 1px solid var(--border); border-radius: 6px;
-    background: rgba(17,22,32,0.6); transition: border-color 0.2s;
-  }
-  .nav-burger:hover { border-color: var(--accent); }
-  .nav-burger span,
-  .nav-burger span::before,
-  .nav-burger span::after {
-    content: ''; position: absolute; left: 10px; right: 10px;
-    height: 2px; background: var(--accent); border-radius: 2px;
-    transition: transform 0.25s, opacity 0.25s, top 0.25s;
-  }
-  .nav-burger span { top: 50%; transform: translateY(-50%); }
-  .nav-burger span::before { top: -8px; }
-  .nav-burger span::after  { top:  8px; }
-  #nav-toggle:checked ~ .nav-burger span { background: transparent; }
-  #nav-toggle:checked ~ .nav-burger span::before { top: 0; transform: rotate(45deg); }
-  #nav-toggle:checked ~ .nav-burger span::after  { top: 0; transform: rotate(-45deg); }
-  @media (max-width: 720px) {
-    nav { flex-wrap: wrap; }
-    .nav-burger { display: block; order: 2; }
-    .nav-links {
-      order: 3; flex-basis: 100%;
-      display: none !important;
-      flex-direction: column; gap: 4px;
-      margin-top: 14px; padding: 14px 0 4px;
-      border-top: 1px solid var(--border);
-    }
-    #nav-toggle:checked ~ .nav-links { display: flex !important; }
-    .nav-links a { display: block; padding: 10px 8px; font-size: 0.85rem; }
-  }
-</style>
+<?php if ($showFeed): ?>
+<link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="<?= e($siteName) ?> — Blog">
+<?php endif; ?>
+<?php if ($headExtra !== ''): echo $headExtra; endif; ?>
 </head>
 <body>
+<a class="skip-link" href="#main">Saltar al contenido</a>
 <div class="grid-bg"></div>
 <?php require __DIR__ . '/nav.php'; ?>
-<main class="page">
+<main class="page" id="main">
 <?php
 }
 

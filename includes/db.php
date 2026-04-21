@@ -38,6 +38,7 @@ function db(): PDO {
         // table already exists or DB lacks DDL rights — not fatal
     }
 
+
     return $pdo;
 }
 

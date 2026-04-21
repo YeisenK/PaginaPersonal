@@ -41,7 +41,7 @@ function md_to_html(string $src): string {
                 $alt = htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8');
                 $src = htmlspecialchars($m[2], ENT_QUOTES, 'UTF-8');
                 $cap = $m[1] !== '' ? '<figcaption>' . $alt . '</figcaption>' : '';
-                $out[] = '<figure><img src="' . $src . '" alt="' . $alt . '" loading="lazy">' . $cap . '</figure>';
+                $out[] = '<figure><img src="' . $src . '" alt="' . $alt . '" loading="lazy" decoding="async">' . $cap . '</figure>';
             }
             $i++;
             continue;
@@ -149,7 +149,7 @@ function md_inline(string $s): string {
             if (!preg_match('#^(https?:|/)#i', html_entity_decode($url, ENT_QUOTES, 'UTF-8'))) {
                 return $m[0];
             }
-            return '<img src="' . $url . '" alt="' . $m[1] . '" loading="lazy">';
+            return '<img src="' . $url . '" alt="' . $m[1] . '" loading="lazy" decoding="async">';
         },
         $s
     );
@@ -171,6 +171,15 @@ function slugify(string $text): string {
     $text = preg_replace('/[^a-z0-9]+/', '-', $text);
     $text = trim($text, '-');
     return $text !== '' ? substr($text, 0, 80) : 'post-' . time();
+}
+
+function reading_time(string $md): int {
+    $hasCode = preg_match('/```.*?```/s', $md) === 1;
+    $plain = preg_replace('/```.*?```/s', '', $md);
+    $plain = strip_tags($plain);
+    $wc    = str_word_count($plain);
+    $wpm   = $hasCode ? 80 : 130;
+    return max(1, (int) round($wc / $wpm));
 }
 
 // Resumen plano para listados
