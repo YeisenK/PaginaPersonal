@@ -11,7 +11,7 @@ Sitio web personal de Yeisen Kenneth. PHP puro sin framework, SQLite en local y 
 - **Backend:** PHP 8+ con `declare(strict_types=1)` en todos los archivos
 - **BD:** SQLite (local) / MySQL (producción), acceso vía PDO con prepared statements
 - **Frontend:** HTML5, CSS3 con variables, JavaScript vanilla — sin frameworks
-- **Tipografías:** Syne (títulos), Space Mono (body global), Fira Code (código)
+- **Tipografías:** JetBrains Mono en todo el sitio público; el admin usa Syne, Space Mono y Fira Code
 - **Sin dependencias de CDN** para funcionalidad crítica — el editor de contenido aprendió esto por las malas (CodeMirror desde CDN falló repetidamente)
 
 ## Estructura clave
@@ -30,24 +30,30 @@ assets/css/site.css # estilos globales compartidos
 ## Paleta de colores
 
 ```css
---bg:      #080a0f
---bg2:     #0d1117
---surface: #111620   /* fondo de tarjetas, reading-area del blog */
---border:  #1e2736
---accent:  #4af0a0   /* verde principal */
---accent2: #00c4ff
---accent3: #ff6b35   /* peligro / errores */
---text:    #e8edf5
---muted:   #5a6a82
+--bg:      #1e1f21
+--bg2:     #2b2d30   /* paneles de capturas */
+--surface: #242528   /* reading-area del blog */
+--border:  #3b3d40
+--accent:  #a9c4dc   /* enlaces y botones, único color */
+--accent3: #f0a195   /* peligro / errores */
+--text:    #e7e7e5
+--muted:   #a6a8aa
+--code-bg: #18191b   /* bloques de código */
 ```
+
+El admin conserva su paleta y sus fuentes con `body.admin` en `site.css`.
 
 ## Fuentes — reglas claras
 
-- **Títulos** (`h1`–`h4`): Syne (ya en `layout_header`)
-- **Texto general / UI / admin**: Space Mono (heredado del `body`)
-- **Código** (`code`, `pre`) y **editor de contenido admin**: Fira Code con ligaduras
-- **Prosa del blog** (`.reading-area .prose`): Space Mono (fuente del body, no cambiar a otra)
+- **Sitio público** (títulos, texto y código): JetBrains Mono, pesos 400 y 700, sin ligaduras salvo en código
+- **Admin**: Syne en títulos, Space Mono en texto, Fira Code con ligaduras en código y editor de contenido
+- Usar `--font`, `--font-title` y `--font-code`, no nombres de fuente sueltos en `site.css`
 - No usar Inter ni otras fuentes sans-serif — el sitio es intencionalmente monoespaciado
+
+## Inicio (`index.php`)
+
+- Proyectos y herramientas viven en `$projects` y `$tools`; de ahí salen la página y la vista Markdown (`/?view=md`)
+- El botón de Silex cifra el párrafo con AES-256-GCM real (Web Crypto); sin soporte, queda oculto
 
 ## Editor de contenido (`admin/_form.php`)
 
@@ -62,9 +68,9 @@ Comportamiento requerido:
 
 ## Blog — `post.php`
 
-- Fondo de `.reading-area`: `#111620` (var `--surface`)
-- Código (`code`, `pre`) usa Fira Code
-- El resto del texto usa Space Mono heredado — no sobreescribir `font-family` en `.prose`
+- Fondo de `.reading-area`: `var(--surface)`
+- Código (`code`, `pre`) usa `var(--font-code)`
+- El resto del texto hereda la fuente del `body` — no sobreescribir `font-family` en `.prose`
 
 ## Convenciones PHP
 

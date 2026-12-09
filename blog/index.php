@@ -55,27 +55,23 @@ if ($tag !== '') {
 $posts = $stmt->fetchAll();
 $pages = max(1, (int) ceil($total / $perPage));
 
-layout_header('Blog', 'Notes, thoughts and things I\'m building.', ['feed' => true]);
+layout_header('Blog', 'Notes, thoughts and things I\'m building.', ['feed' => true, 'lang' => 'en']);
 ?>
-<header style="margin-bottom: 12px;">
-  <div style="color: var(--muted); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;">// blog</div>
-  <h3>Yeisen's blog</h3>
-  <p style="color: var(--muted); max-width: 600px;">
-    Thoughts on engineering, programming in general and
-    whatever I happen to be building.
-  </p>
+<header class="page-head">
+  <h1>Blog</h1>
+  <p>Notes on engineering, programming and whatever I happen to be building.</p>
 </header>
 
 <?php if ($tag !== ''): ?>
-  <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
-    <span style="color: var(--muted); font-size: 0.8rem;">Filtered by tag:</span>
-    <span class="tag" style="border-color: var(--accent); color: var(--accent);"><?= e($tag) ?></span>
-    <a href="/blog/" class="back-link" style="font-size: 0.8rem;">✕ Clear filter</a>
+  <div class="filter-note">
+    <span>Filtered by tag:</span>
+    <span class="tag"><?= e($tag) ?></span>
+    <a href="/blog/" class="back-link">✕ Clear filter</a>
   </div>
 <?php endif; ?>
 
 <?php if (!$posts): ?>
-  <p style="color: var(--muted); margin-top: 48px;">
+  <p class="filter-note">
     <?= $tag !== '' ? 'No posts found for this tag.' : 'No posts published yet.' ?>
   </p>
 <?php else: ?>
@@ -104,11 +100,11 @@ layout_header('Blog', 'Notes, thoughts and things I\'m building.', ['feed' => tr
 
   <?php if ($pages > 1): ?>
     <?php $tagQ = $tag !== '' ? '&tag=' . urlencode($tag) : ''; ?>
-    <div style="margin-top: 40px; display:flex; gap: 10px; justify-content: center;">
+    <nav class="pagination" aria-label="Pagination">
       <?php for ($i = 1; $i <= $pages; $i++): ?>
-        <a class="btn <?= $i === $page ? '' : 'ghost' ?>" href="?page=<?= $i ?><?= $tagQ ?>"><?= $i ?></a>
+        <a<?= $i === $page ? ' aria-current="page"' : '' ?> href="?page=<?= $i ?><?= $tagQ ?>"><?= $i ?></a>
       <?php endfor; ?>
-    </div>
+    </nav>
   <?php endif; ?>
 <?php endif; ?>
 

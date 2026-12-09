@@ -1,21 +1,10 @@
 <?php /* Global navbar — incluido por layout.php e index.php */ ?>
 <nav>
-  <a href="/" class="nav-logo">YK<span>.</span></a>
-  <input type="checkbox" id="nav-toggle" aria-label="Abrir menú">
-  <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
-  <ul class="nav-links" id="nav-links">
-    <li><a href="/#about">About</a></li>
-    <li><a href="/#projects">Projects</a></li>
+  <a href="/" class="nav-logo">Yeisen Kenneth López Reyes</a>
+  <ul class="nav-links">
     <li><a href="/blog/">Blog</a></li>
-    <li><a href="/icpc/icpc.php">ICPC</a></li>
-    <li><a href="/#contact">Contact</a></li>
+    <li><a href="https://github.com/YeisenK" target="_blank" rel="noopener">GitHub</a></li>
+    <li><a href="https://www.linkedin.com/in/yeisen-kenneth-l%C3%B3pez-reyes-a423b633b" target="_blank" rel="noopener">LinkedIn</a></li>
+    <li><a href="mailto:me@yeisen.dev">me@yeisen.dev</a></li>
   </ul>
 </nav>
-<script>
-(function(){
-  var t = document.getElementById('nav-toggle');
-  document.querySelectorAll('#nav-links a').forEach(function(a){
-    a.addEventListener('click', function(){ if (t) t.checked = false; });
-  });
-})();
-</script>

@@ -9,7 +9,7 @@ $siteUrl = cfg()['site_url'];
 $slug = (string)($_GET['slug'] ?? '');
 if (!preg_match('/^[a-z0-9-]{1,96}$/', $slug)) {
     http_response_code(404);
-    layout_header('404'); echo '<h1>No encontrado</h1>'; layout_footer(); exit;
+    layout_header('404', '', ['lang' => 'en']); echo '<h1>Not found</h1>'; layout_footer(); exit;
 }
 
 $stmt = db()->prepare(
@@ -65,10 +65,10 @@ if ($p) {
 
 if (!$p) {
     http_response_code(404);
-    layout_header('404'); ?>
+    layout_header('404', '', ['lang' => 'en']); ?>
     <h1>Post not found</h1>
-    <p style="margin-top: 16px;">This post doesn't exist or was removed.</p>
-    <div style="margin-top: 32px; display: flex; gap: 14px; flex-wrap: wrap;">
+    <p>This post doesn't exist or was removed.</p>
+    <div class="actions">
       <a class="btn" href="/blog/">← Back to blog</a>
       <a class="btn ghost" href="/">Home</a>
     </div>
@@ -139,145 +139,9 @@ layout_header($p['title'], $p['excerpt'] ?? '', [
     'canonical'  => $postCanonical,
     'head_extra' => $headExtra,
     'feed'       => true,
+    'lang'       => $currentLang ?? 'en',
 ]);
 ?>
-<style>
-  /* Selectores de idioma */
-  .lang-win-bar {
-    display: flex;
-    gap: 3px;
-    margin-top: 36px;
-  }
-  .lang-win-tab {
-    padding: 7px 20px;
-    border: 1px solid var(--border);
-    border-bottom: none;
-    border-radius: 5px 5px 0 0;
-    font-family: 'Space Mono', monospace;
-    font-size: 0.78rem;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    text-decoration: none;
-    background: var(--bg);
-    position: relative;
-    top: 1px;
-    transition: color 0.15s, background 0.15s;
-  }
-  .lang-win-tab:hover { color: var(--text); background: var(--bg2); }
-  .lang-win-tab.active { color: var(--accent); background: #111620; }
-
-  /* Zona de lectura */
-  .reading-area {
-    background: #111620;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 48px 56px;
-    margin-top: 8px;
-  }
-  .reading-area.with-tabs {
-    border-top-left-radius: 0;
-    margin-top: 0;
-  }
-  .reading-area .prose {
-    font-size: 1.05rem;
-    line-height: 1.85;
-    color: #dce5f0;
-  }
-  .reading-area .prose p  { color: #dce5f0; margin: 20px 0; }
-  .reading-area .prose li { color: #dce5f0; }
-  .reading-area .prose h1,
-  .reading-area .prose h2,
-  .reading-area .prose h3,
-  .reading-area .prose h4 { margin-top: 36px; }
-  .reading-area .prose a  { text-decoration: underline; text-underline-offset: 3px; }
-
-  /* Fira Code solo para código */
-  .reading-area .prose code,
-  .reading-area .prose pre {
-    font-family: 'Fira Code', 'Space Mono', monospace;
-    font-variant-ligatures: common-ligatures;
-    font-size: 0.88rem;
-  }
-  .reading-area .prose pre { line-height: 1.65; position: relative; }
-
-  /* Imágenes */
-  .reading-area .prose img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 24px auto;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
-  }
-  .reading-area .prose figure { margin: 32px 0; text-align: center; }
-  .reading-area .prose figure img { margin: 0 auto; }
-  .reading-area .prose figcaption {
-    margin-top: 10px; font-size: 0.82rem;
-    color: var(--muted); font-style: italic;
-  }
-
-  @media (max-width: 640px) { .reading-area { padding: 28px 20px; } }
-
-  /* Botón de referencias */
-  .refs-toggle-btn {
-    margin-top: 20px;
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 8px 18px;
-    background: transparent;
-    border: 1px solid var(--accent2);
-    border-radius: 6px;
-    color: var(--accent2);
-    font-family: 'Space Mono', monospace;
-    font-size: 0.82rem;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-  .refs-toggle-btn:hover { background: rgba(0,196,255,0.08); }
-  .refs-toggle-btn .refs-count {
-    background: var(--accent2); color: var(--bg);
-    font-size: 0.72rem; font-weight: 700;
-    padding: 1px 7px; border-radius: 99px;
-  }
-
-  /* Modal de referencias */
-  .refs-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(8,10,15,0.82);
-    backdrop-filter: blur(4px);
-    z-index: 9000; align-items: center; justify-content: center; padding: 24px;
-  }
-  .refs-overlay.open { display: flex; }
-  .refs-modal {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent2);
-    border-radius: 10px; padding: 32px 36px;
-    max-width: 680px; width: 100%;
-    max-height: 80vh; overflow-y: auto; position: relative;
-  }
-  .refs-modal-header {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
-  }
-  .refs-modal-title {
-    font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent2);
-  }
-  .refs-close-btn {
-    background: transparent; border: 1px solid var(--border); border-radius: 5px;
-    color: var(--muted); font-size: 1rem; line-height: 1; padding: 4px 10px;
-    cursor: pointer; transition: color 0.15s, border-color 0.15s;
-  }
-  .refs-close-btn:hover { color: var(--text); border-color: var(--muted); }
-  .refs-modal ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
-  .refs-modal li { font-size: 0.88rem; color: var(--muted); }
-  .refs-modal a {
-    color: var(--accent2); word-break: break-word;
-    text-decoration: underline; text-underline-offset: 3px;
-  }
-  .refs-modal a:hover { color: var(--accent); }
-  @media (max-width: 640px) { .refs-modal { padding: 24px 20px; } }
-</style>
 <article>
   <p><a class="back-link" href="/blog/">← All posts</a></p>
   <header style="margin: 24px 0 <?= $activeLangs ? '0' : '32px' ?>;">
@@ -411,7 +275,7 @@ layout_header($p['title'], $p['excerpt'] ?? '', [
     var btn = document.createElement('button');
     btn.className = 'copy-btn';
     btn.textContent = 'Copy';
-    btn.setAttribute('aria-label', 'Copiar código');
+    btn.setAttribute('aria-label', 'Copy code');
     pre.appendChild(btn);
     btn.addEventListener('click', function () {
       var code = pre.querySelector('code');

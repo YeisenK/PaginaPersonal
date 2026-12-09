@@ -41,16 +41,6 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc><?= xu($siteUrl . '/icpc/icpc.php') ?></loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc><?= xu($siteUrl . '/icpc/problemset.php') ?></loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
 <?php foreach ($posts as $p):
   $postUrl = $siteUrl . '/blog/post.php?slug=' . rawurlencode($p['slug']);
   $langs   = $trBySlug[$p['slug']] ?? [];

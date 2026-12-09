@@ -11,10 +11,7 @@ Sube **todo el contenido** de este directorio al `public_html/` del dominio medi
 public_html/
 ├── index.php                 ← home (PHP: inyecta últimos posts del blog)
 ├── img/
-│   └── icono.png             ← favicon + logo en la nav
-├── icpc/
-│   ├── icpc.html
-│   └── problemset.html
+│   └── icono.png             ← favicon e imagen al compartir
 ├── blog/
 │   ├── index.php             ← listado público paginado
 │   └── post.php              ← entrada individual
@@ -81,12 +78,9 @@ RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
 
 ## 8. Mantenimiento
 - **Cambios al portfolio**: editar `index.php` y subirlo.
-    - Añadir un proyecto: copia un bloque `<article class="project-card reveal">…</article>`.
-    - Para proyecto destacado añade `featured` a la clase (ocupa 2 columnas y muestra detalles).
-    - Para ocupar toda la fila (como ICPC) usa `wide`.
-    - Los *chips* de tipo (`featured`, `security`, `mobile`, `trophy`) son clases sobre `.tag-pill`.
+    - Añadir un proyecto: copia un bloque `<li>…</li>` dentro de `<ol class="entries">`.
 - **Nuevos posts**: escríbelos en Markdown desde `/admin/`.
-- **Favicon**: reemplaza `img/icono.png` por otro PNG (mismo nombre) para actualizarlo globalmente.
+- **Favicon**: reemplaza `img/icono.png` por otro PNG (mismo nombre) y sube el número de `?v=` en `index.php` e `includes/layout.php`.
 - **Backups**: exporta periódicamente la tabla `posts` desde phpMyAdmin.
 
 ## Markdown soportado en el blog
@@ -119,6 +113,5 @@ HTML crudo del autor se **escapa** (no se interpreta) → sin riesgo de XSS.
 
 ## Problemas frecuentes
 - **500 al abrir `/`** → `includes/config.php` mal configurado o la BD no existe todavía. La home se intenta degradar a "sin posts" si la conexión falla, pero si el error persiste activa temporalmente `debug => true` para ver el mensaje.
-- **La nav se ve sin logo** → sube `img/icono.png` a la ruta correcta.
 - **Las fuentes no cargan** → revisa la CSP en `.htaccess` (ya incluye `fonts.googleapis.com` y `fonts.gstatic.com`).
 - **404 en `/admin/`** → comprueba que PHP esté habilitado en ese subdirectorio (debería ser por defecto en Hostinger).
