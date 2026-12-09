@@ -214,23 +214,26 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
         <?php endforeach; ?>
       </dl>
     </div>
-    <div class="stack">
-      <div class="shots phones">
-        <img src="/img/trama-descubrir.webp" width="480" height="960" loading="lazy" alt="Trama: a suggested student with an 87% match and the reasons behind it">
-        <img src="/img/trama-perfil.webp" width="480" height="960" loading="lazy" alt="Trama: a student profile with interests and a 94% compatibility score">
-      </div>
-      <figure class="shots bench">
-        <?php foreach ($loadTest as [$metric, $hint, $unit, $before, $after]): ?>
-        <div>
-          <h3><?= h($metric) ?> <span><?= h($hint) ?></span></h3>
-          <?php foreach (['Before' => $before, 'After' => $after] as $label => $value): ?>
-          <p class="<?= strtolower($label) ?>"><span><?= $label ?></span><i style="--w: <?= round($value / max($before, $after) * 100, 1) ?>%"></i><span><?= $value ?> <?= $unit ?></span></p>
-          <?php endforeach; ?>
-        </div>
-        <?php endforeach; ?>
-        <figcaption>Load test of the matching engine with 1,000 test students, on one machine. Two fixes: disk writes no longer hold the write lock, and each candidate is scored once instead of twice.</figcaption>
-      </figure>
+    <div class="shots phones">
+      <img src="/img/trama-descubrir.webp" width="480" height="960" loading="lazy" alt="Trama: a suggested student with an 87% match and the reasons behind it">
+      <img src="/img/trama-perfil.webp" width="480" height="960" loading="lazy" alt="Trama: a student profile with interests and a 94% compatibility score">
     </div>
+    <div class="note">
+      <h3>Making it faster</h3>
+      <p>I load tested the engine and found two problems. Saving a new student to disk blocked every other request, and each candidate was being scored twice.</p>
+      <p>Now searches keep running while it saves, and each candidate is scored once. With 50 users, 95% of requests finish in 13.2 ms or less, and at its peak the engine handles 66% more requests per second.</p>
+    </div>
+    <figure class="shots bench">
+      <?php foreach ($loadTest as [$metric, $hint, $unit, $before, $after]): ?>
+      <div>
+        <h3><?= h($metric) ?> <span><?= h($hint) ?></span></h3>
+        <?php foreach (['Before' => $before, 'After' => $after] as $label => $value): ?>
+        <p class="<?= strtolower($label) ?>"><span><?= $label ?></span><i style="--w: <?= round($value / max($before, $after) * 100, 1) ?>%"></i><span><?= $value ?> <?= $unit ?></span></p>
+        <?php endforeach; ?>
+      </div>
+      <?php endforeach; ?>
+      <figcaption>1,000 test students. The engine and the load generator ran on the same machine.</figcaption>
+    </figure>
   </section>
 </div>
 
