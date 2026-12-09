@@ -44,6 +44,27 @@ $projects = [
     ],
 ];
 
+$sample = [
+    'es' => [
+        [0.0, 'El juglar llegó a la posada sin una sola moneda.'],
+        [3.0, '—@tabernero Aquí se paga por dormir.'],
+        [4.8, '—@juglar ¿Y si pago con una historia?'],
+        [6.4, '—@nina ¡Que salga un dragón!'],
+        [7.9, '—@vieja_chismosa Y que el dragón le deba dinero a alguien.'],
+        [10.1, 'El tabernero lo pensó un momento. Luego le acercó una silla.'],
+        [14.7, '—@tabernero Una noche. Pero si el dragón se muere, duermes en el establo.'],
+    ],
+    'en' => [
+        [0.0, 'The minstrel reached the inn without a single coin.'],
+        [3.3, '—@innkeeper You pay to sleep here.'],
+        [4.7, '—@minstrel What if I pay with a story?'],
+        [6.3, '—@girl It needs a dragon!'],
+        [7.8, '—@gossip And the dragon should owe somebody money.'],
+        [10.1, 'The innkeeper thought about it. Then he pulled out a chair.'],
+        [14.0, '—@innkeeper One night. But if the dragon dies, you sleep in the stable.'],
+    ],
+];
+
 $tools = [
     'Languages'  => 'C, C++, C#, Java, Dart, Python, JavaScript, SQL',
     'Frameworks' => 'Spring Boot, FastAPI, Flutter',
@@ -133,6 +154,11 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
     <div>
       <h2><?= h($projects['juglar']['name']) ?></h2>
       <p><?= h($projects['juglar']['text']) ?></p>
+      <div class="listen">
+        <a class="btn" href="/assets/audio/juglar-es.mp3" data-listen="es">Listen in Spanish</a>
+        <a class="btn" href="/assets/audio/juglar-en.mp3" data-listen="en">Listen in English</a>
+        <p>An 18-second story with five voices, made with Juglar. The app reads Spanish; the English take is an experiment.</p>
+      </div>
       <dl class="specs">
         <?php foreach ($projects['juglar']['specs'] as $label => $value): ?>
         <div><dt><?= h($label) ?></dt><dd><?= h($value) ?></dd></div>
@@ -142,6 +168,13 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
     </div>
     <div class="shots">
       <img src="/img/juglar.webp" width="1280" height="692" alt="Juglar with a chapter open and its voice cast" loading="lazy">
+      <?php foreach ($sample as $lang => $lines): ?>
+      <ol class="script" id="script-<?= $lang ?>" lang="<?= $lang ?>"<?= $lang === 'es' ? '' : ' hidden' ?>>
+        <?php foreach ($lines as [$start, $line]): ?>
+        <li data-start="<?= $start ?>"><?= h($line) ?></li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endforeach; ?>
     </div>
   </section>
   <section class="row">
@@ -187,6 +220,40 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
   </dl>
 </section>
 
+<script>
+(function () {
+  var btns = [].slice.call(document.querySelectorAll('[data-listen]'));
+  var audio = new Audio(), current = null;
+  function label(btn, playing) {
+    btn.textContent = playing ? 'Pause' : btn.dataset.label;
+  }
+  function mark() {
+    if (!current) return;
+    var lines = document.querySelectorAll('#script-' + current.dataset.listen + ' li'), active = -1;
+    if (!audio.ended) lines.forEach(function (li, i) { if (audio.currentTime + 0.1 >= +li.dataset.start) active = i; });
+    lines.forEach(function (li, i) { li.classList.toggle('now', i === active); });
+  }
+  btns.forEach(function (btn) {
+    btn.dataset.label = btn.textContent;
+    btn.setAttribute('role', 'button');
+    btn.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); btn.click(); } });
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (current === btn && !audio.paused) return audio.pause();
+      if (current !== btn) {
+        if (current) label(current, false);
+        current = btn;
+        audio.src = btn.href;
+        btns.forEach(function (b) { document.getElementById('script-' + b.dataset.listen).hidden = b !== btn; });
+      }
+      audio.play().catch(function () { label(btn, false); });
+    });
+  });
+  audio.addEventListener('play', function () { label(current, true); });
+  ['pause', 'ended'].forEach(function (n) { audio.addEventListener(n, function () { label(current, false); mark(); }); });
+  audio.addEventListener('timeupdate', mark);
+})();
+</script>
 <script>
 (function () {
   if (!window.crypto || !crypto.subtle) return;

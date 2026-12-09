@@ -302,6 +302,13 @@ textarea { min-height: 320px; resize: vertical; line-height: 1.55; }
 .lock { margin-top: 24px; }
 .lock .btn { min-height: 44px; }
 .lock p { color: var(--muted); font-size: 0.8125rem; margin-top: 8px; }
+.listen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.listen .btn { min-height: 44px; min-width: 182px; justify-content: center; }
+.listen p { flex-basis: 100%; color: var(--muted); font-size: 0.8125rem; }
+.script { list-style: none; margin-top: clamp(16px, 2vw, 24px); font-size: 0.875rem; color: var(--muted); }
+.script li { padding: 3px 12px; border-left: 2px solid transparent; }
+.script .now { color: var(--text); border-left-color: var(--accent); }
+.script[hidden] { display: none; }
 .cipher { color: var(--accent); overflow-wrap: anywhere; }
 
 .shots { background: var(--bg2); border-radius: 6px; padding: clamp(16px, 3vw, 36px); align-self: start; }

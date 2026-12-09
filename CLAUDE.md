@@ -53,6 +53,7 @@ El admin conserva su paleta y sus fuentes con `body.admin` en `site.css`.
 ## Inicio (`index.php`)
 
 - Proyectos y herramientas viven en `$projects` y `$tools`; de ahí salen la página y la vista Markdown (`/?view=md`)
+- La muestra de Juglar usa `assets/audio/juglar-{es,en}.mp3`; el guion y los tiempos de cada línea están en `$sample`
 - El botón de Silex cifra el párrafo con AES-256-GCM real (Web Crypto); sin soporte, queda oculto
 
 ## Editor de contenido (`admin/_form.php`)
@@ -68,6 +69,8 @@ Comportamiento requerido:
 
 ## Blog — `post.php`
 
+- `&view=md` muestra la entrada en Markdown
+- `blog/og.php?slug=` genera la imagen para compartir con GD y `assets/fonts/`; sin GD redirige al icono
 - Fondo de `.reading-area`: `var(--surface)`
 - Código (`code`, `pre`) usa `var(--font-code)`
 - El resto del texto hereda la fuente del `body` — no sobreescribir `font-family` en `.prose`

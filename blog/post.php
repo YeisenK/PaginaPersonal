@@ -105,10 +105,15 @@ $html = preg_replace_callback(
 );
 
 $readingTime = reading_time($p['body_md']);
+$viewMd = ($_GET['view'] ?? '') === 'md';
 
 // Construir head_extra: hreflang + JSON-LD
 $postUrl = $siteUrl . '/blog/post.php?slug=' . rawurlencode($slug);
 $postCanonical = $currentLang !== null ? $postUrl . '&lang=' . rawurlencode($currentLang) : $postUrl;
+
+$pageUrl = '/blog/post.php?slug=' . rawurlencode($slug) . ($currentLang !== null ? '&lang=' . rawurlencode($currentLang) : '');
+$ogImage = $siteUrl . '/blog/og.php?slug=' . rawurlencode($slug)
+    . ($currentLang !== null ? '&lang=' . rawurlencode($currentLang) : '') . '&v=' . strtotime($p['updated_at']);
 
 $hreflangs = '';
 if ($activeLangs) {
@@ -124,6 +129,7 @@ $jsonLd = json_encode([
     '@type'           => 'Article',
     'headline'        => $p['title'],
     'description'     => $p['excerpt'] ?? '',
+    'image'           => $ogImage,
     'datePublished'   => date(DATE_ATOM, strtotime($p['published_at'])),
     'dateModified'    => date(DATE_ATOM, strtotime($p['updated_at'])),
     'author'          => ['@type' => 'Person', 'name' => 'Yeisen Kenneth López Reyes', 'url' => $siteUrl],
@@ -136,6 +142,7 @@ $headExtra = $hreflangs . '<script type="application/ld+json">' . $jsonLd . '</s
 
 layout_header($p['title'], $p['excerpt'] ?? '', [
     'og_type'    => 'article',
+    'og_image'   => $ogImage,
     'canonical'  => $postCanonical,
     'head_extra' => $headExtra,
     'feed'       => true,
@@ -149,6 +156,8 @@ layout_header($p['title'], $p['excerpt'] ?? '', [
       <?= e(date('M d, Y', strtotime($p['published_at']))) ?>
       <span style="color: var(--dim); margin: 0 6px;">·</span>
       <span><?= $readingTime ?> min read</span>
+      <span style="color: var(--dim); margin: 0 6px;">·</span>
+      <a class="back-link" href="<?= e($viewMd ? $pageUrl : $pageUrl . '&view=md') ?>"><?= $viewMd ? 'View as page' : 'View as Markdown' ?></a>
     </div>
     <h1 style="margin-top: 6px;"><?= e($p['title']) ?></h1>
     <?php if (!empty($p['tags'])):
@@ -179,6 +188,9 @@ layout_header($p['title'], $p['excerpt'] ?? '', [
     <?php endif; ?>
   </header>
 
+  <?php if ($viewMd): ?>
+  <pre class="md-source" lang="<?= e($currentLang ?? 'en') ?>"># <?= e($p['title'] . "\n\n" . trim(str_replace(["\r\n", "\r"], "\n", $p['body_md']))) ?></pre>
+  <?php else: ?>
   <?php if (count($headings) >= 3): ?>
   <details class="toc">
     <summary>Contents</summary>
@@ -247,6 +259,7 @@ layout_header($p['title'], $p['excerpt'] ?? '', [
     });
   })();
   </script>
+  <?php endif; ?>
   <?php endif; ?>
 
   <?php if ($prev || $next):
