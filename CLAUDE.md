@@ -53,6 +53,7 @@ El admin conserva su paleta y sus fuentes con `body.admin` en `site.css`.
 ## Inicio (`index.php`)
 
 - Proyectos y herramientas viven en `$projects` y `$tools`; de ahí salen la página y la vista Markdown (`/?view=md`)
+- Trama es de código cerrado: no enlazar su repositorio ni mostrar código. Las capturas usan datos de ejemplo y sin fotos de personas. Kubernetes está diseñado, no implementado
 - La muestra de Juglar usa `assets/audio/juglar-{es,en}.mp3`; el guion y los tiempos de cada línea están en `$sample`
 - El botón de Silex cifra el párrafo con AES-256-GCM real (Web Crypto); sin soporte, queda oculto
 

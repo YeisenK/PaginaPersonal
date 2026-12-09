@@ -42,6 +42,17 @@ $projects = [
         'specs' => ['Platform' => 'Web and Android', 'Stack' => 'TypeScript, Next.js, Capacitor, PHP'],
         'links' => ['Open Lux' => $siteUrl . '/lux/', 'Source code' => $github . '/Lux_App'],
     ],
+    'trama' => [
+        'name'  => 'Trama',
+        'text'  => 'Social app for university students. Its matching engine, written in Rust, takes one student, scores every candidate on several dimensions and returns a ranked list.',
+        'specs' => ['Platform' => 'Mobile', 'Stack' => 'Rust, Tokio, PostgreSQL, Redis, Flutter', 'Infra' => 'Docker today, Kubernetes planned', 'Status' => 'In development, closed source'],
+        'links' => [],
+    ],
+];
+
+$loadTest = [
+    ['p95 latency, 50 users', 'lower is better', 'ms', 31.4, 13.2],
+    ['Peak throughput', 'higher is better', 'req/s', 402, 666],
 ];
 
 $sample = [
@@ -66,7 +77,7 @@ $sample = [
 ];
 
 $tools = [
-    'Languages'  => 'C, C++, C#, Java, Dart, Python, JavaScript, SQL',
+    'Languages'  => 'C, C++, C#, Rust, Java, Dart, Python, JavaScript, SQL',
     'Frameworks' => 'Spring Boot, FastAPI, Flutter',
     'Services'   => 'PostgreSQL, MariaDB, Redis, Docker, Nginx, MQTT, WebRTC',
     'Systems'    => 'Linux, Cisco, Huawei',
@@ -191,6 +202,34 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
     <div class="shots phones">
       <img src="/img/lux-inicio.webp" width="480" height="853" alt="Lux home screen" loading="lazy">
       <img src="/img/lux-santo.webp" width="480" height="853" alt="List of saints in Lux" loading="lazy">
+    </div>
+  </section>
+  <section class="row">
+    <div>
+      <h2><?= h($projects['trama']['name']) ?></h2>
+      <p><?= h($projects['trama']['text']) ?></p>
+      <dl class="specs">
+        <?php foreach ($projects['trama']['specs'] as $label => $value): ?>
+        <div><dt><?= h($label) ?></dt><dd><?= h($value) ?></dd></div>
+        <?php endforeach; ?>
+      </dl>
+    </div>
+    <div class="stack">
+      <div class="shots phones">
+        <img src="/img/trama-descubrir.webp" width="480" height="960" loading="lazy" alt="Trama: a suggested student with an 87% match and the reasons behind it">
+        <img src="/img/trama-perfil.webp" width="480" height="960" loading="lazy" alt="Trama: a student profile with interests and a 94% compatibility score">
+      </div>
+      <figure class="shots bench">
+        <?php foreach ($loadTest as [$metric, $hint, $unit, $before, $after]): ?>
+        <div>
+          <h3><?= h($metric) ?> <span><?= h($hint) ?></span></h3>
+          <?php foreach (['Before' => $before, 'After' => $after] as $label => $value): ?>
+          <p class="<?= strtolower($label) ?>"><span><?= $label ?></span><i style="--w: <?= round($value / max($before, $after) * 100, 1) ?>%"></i><span><?= $value ?> <?= $unit ?></span></p>
+          <?php endforeach; ?>
+        </div>
+        <?php endforeach; ?>
+        <figcaption>Load test of the matching engine with 1,000 test students, on one machine. Two fixes: disk writes no longer hold the write lock, and each candidate is scored once instead of twice.</figcaption>
+      </figure>
     </div>
   </section>
 </div>
