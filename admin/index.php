@@ -10,6 +10,9 @@ $stmt = db()->query(
 );
 $posts = $stmt->fetchAll();
 
+// Newsletter oculto hasta nuevo aviso
+$nl_count = -1;
+
 layout_header('Admin — Panel');
 ?>
 <header style="display:flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px;">
@@ -18,7 +21,12 @@ layout_header('Admin — Panel');
     <h1>Entradas del blog</h1>
     <p style="color: var(--muted);">Sesión: <strong><?= e($_SESSION['user'] ?? '') ?></strong></p>
   </div>
-  <div style="display:flex; gap: 10px;">
+  <div style="display:flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+    <?php if ($nl_count >= 0): ?>
+      <a class="btn ghost" href="/admin/newsletter.php" style="font-size:0.82rem;">
+        ✉ <?= $nl_count ?> subscriptores
+      </a>
+    <?php endif; ?>
     <a class="btn" href="/admin/new.php">+ Nueva entrada</a>
     <form method="post" action="/admin/logout.php" style="display:inline;">
       <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">

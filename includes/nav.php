@@ -1,7 +1,7 @@
 <?php /* Global navbar — incluido por layout.php e index.php */ ?>
 <nav>
   <a href="/" class="nav-logo">YK<span>.</span></a>
-  <input type="checkbox" id="nav-toggle" hidden style="display:none" aria-label="Abrir menú">
+  <input type="checkbox" id="nav-toggle" aria-label="Abrir menú">
   <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
   <ul class="nav-links" id="nav-links">
     <li><a href="/#about">About</a></li>

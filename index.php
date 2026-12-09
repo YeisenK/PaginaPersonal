@@ -92,7 +92,7 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
       <a class="latest-post-card" href="/blog/post.php?slug=<?= h($featured['slug']) ?>">
         <span class="latest-post-kicker">// Latest post</span>
         <div class="latest-post-body">
-          <h3 class="latest-post-title"><?= h($featured['title']) ?></h3>
+          <p class="latest-post-title"><?= h($featured['title']) ?></p>
           <?php if ($fExcerpt !== ''): ?>
             <p class="latest-post-excerpt"><?= nl2br(h($fExcerpt)) ?></p>
           <?php endif; ?>
@@ -218,7 +218,7 @@ function h(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, '
 
       <!-- SILEX — FEATURED -->
       <article class="project-card featured reveal">
-        <div style="display:flex; flex-direction: column; gap: 16px;">
+        <div class="project-card-content">
           <div class="project-meta">
             <span class="tag-pill featured">featured</span>
             <span>001</span>

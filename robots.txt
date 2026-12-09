@@ -3,5 +3,7 @@ Allow: /
 Disallow: /admin/
 Disallow: /includes/
 Disallow: /db/
+Disallow: /newsletter/
+Allow: /newsletter.php
 
 Sitemap: https://yeisen.dev/sitemap.xml

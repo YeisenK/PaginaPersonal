@@ -163,14 +163,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
 ?>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   #body-md-raw {
     min-height: 520px;
     resize: vertical;
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: 'Fira Code', monospace;
     font-variant-ligatures: common-ligatures;
     font-size: 0.95rem;
     line-height: 1.7;
@@ -338,7 +335,7 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
   .lang-tab-panel.active { display: block; }
   .lang-body-ta {
     min-height: 380px; resize: vertical;
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: 'Fira Code', monospace;
     font-size: 0.9rem; line-height: 1.7; tab-size: 4;
     white-space: pre-wrap; overflow-wrap: break-word; overflow-x: hidden;
   }
@@ -452,7 +449,7 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
     <label>Referencias</label>
     <textarea name="refs" id="refs-raw" spellcheck="false"
               placeholder="<ref>Apellido, A. A. (Año). Título. Revista, vol(n), pp. https://doi.org/xxx</ref>&#10;<ref>Apellido, B. (Año). Título del libro. Editorial.</ref>"
-              style="min-height:unset; height:130px; resize:vertical; font-family:'JetBrains Mono','Fira Code',monospace; font-size:0.85rem; line-height:1.6;"><?= e($refs_display) ?></textarea>
+              style="min-height:unset; height:130px; resize:vertical; font-family:'Fira Code',monospace; font-size:0.85rem; line-height:1.6;"><?= e($refs_display) ?></textarea>
     <small style="color:var(--muted);">Una referencia por etiqueta <code>&lt;ref&gt;…&lt;/ref&gt;</code> en formato APA. Las URLs dentro se vuelven clickeables automáticamente.</small>
   </div>
   <div class="field">
@@ -494,9 +491,32 @@ layout_header($editing ? 'Editar entrada' : 'Nueva entrada');
     </div>
   </div>
 
-  <div style="display:flex; gap: 10px;">
+  <div style="display:flex; gap: 10px; flex-wrap: wrap; align-items: center;">
     <button class="btn" type="submit"><?= $editing ? 'Guardar cambios' : 'Crear entrada' ?></button>
     <a class="btn ghost" href="/admin/">Cancelar</a>
+    <?php if (false && $editing && $post['status'] === 'published'): /* newsletter oculto hasta nuevo aviso */ ?>
+      <?php
+        try {
+            $nl_exists = db()->prepare(
+                "SELECT id, status, created_at FROM newsletter_campaigns
+                 WHERE post_id=? AND status IN ('enqueued','sending','done')"
+            );
+            $nl_exists->execute([$post['id']]);
+            $nl_campaign = $nl_exists->fetch();
+        } catch (Throwable) { $nl_campaign = false; }
+      ?>
+      <?php if ($nl_campaign): ?>
+        <span style="font-size:0.78rem;color:var(--accent);padding:0 4px;">
+          ✔ Newsletter enviado el <?= e(date('M d, Y', strtotime($nl_campaign['created_at']))) ?>
+          <a href="/admin/newsletter_campaign.php?id=<?= (int)$nl_campaign['id'] ?>" style="color:var(--muted);margin-left:4px;">Ver</a>
+        </span>
+      <?php else: ?>
+        <a class="btn" href="/admin/newsletter_send.php?id=<?= (int)$post['id'] ?>"
+           style="background:var(--accent2);border-color:var(--accent2);color:var(--bg);">
+          Enviar a subscriptores
+        </a>
+      <?php endif; ?>
+    <?php endif; ?>
   </div>
 </form>
 
